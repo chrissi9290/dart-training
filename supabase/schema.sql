@@ -9,6 +9,6 @@ create table if not exists public.dt_state (
 
 alter table public.dt_state enable row level security;
 
-create policy "eigene Daten lesen"   on public.dt_state for select using (auth.uid() = user_id);
-create policy "eigene Daten anlegen" on public.dt_state for insert with check (auth.uid() = user_id);
-create policy "eigene Daten ändern"  on public.dt_state for update using (auth.uid() = user_id);
+create policy "eigene Daten lesen"   on public.dt_state for select to authenticated using ((select auth.uid()) = user_id);
+create policy "eigene Daten anlegen" on public.dt_state for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "eigene Daten ändern"  on public.dt_state for update to authenticated using ((select auth.uid()) = user_id);

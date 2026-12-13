@@ -14,7 +14,7 @@
     cloud: () => !!(C.supabaseUrl && C.supabaseKey),
     async lib() {
       if (window.supabase) return;
-      await new Promise((ok, err) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s) });
+      await new Promise((ok, err) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s) });
     },
     async init() {
       if (S.cloud()) {
@@ -41,7 +41,7 @@
       lset('dt2-cur', u.id); S.user = u; S.P = norm(ls('dt2-u-' + u.id)); if (!S.P.name) S.P.name = name;
     },
     async register(email, pw, name) {
-      const { data, error } = await S.sb.auth.signUp({ email, password: pw, options: { data: { name } } });
+      const { data, error } = await S.sb.auth.signUp({ email, password: pw, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
       if (error) throw error;
       if (!data.session) return 'bestaetigen';
       await S.login(email, pw); return 'ok';

@@ -27,18 +27,10 @@ Einstellungen → IP des Board-Managers eintragen (z. B. `192.168.178.50`) → V
 Weil GitHub Pages über https läuft und der Board-Manager über http, muss der Browser den Zugriff erlauben:
 Chrome fragt nach „Geräte im lokalen Netzwerk“ → Zulassen. Sonst: Schloss-Symbol → Website-Einstellungen → „Unsicherer Inhalt“ und „Lokales Netzwerk“ → Zulassen, neu laden.
 
-## Online-Konten (optional)
-1. Projekt auf supabase.com anlegen (oder das von der Liga mitbenutzen).
-2. `supabase/schema.sql` im SQL Editor ausführen.
-3. Project URL und anon key (Settings → API) in `js/config.js` eintragen.
-4. Authentication → URL Configuration: Site URL `https://chrissi9290.github.io/dart-training/`.
+## Online-Konten
+Supabase-Projekt `dart-training` (Frankfurt), Tabelle `dt_state` mit Row Level Security, Zugang in `js/config.js`.
+Im Supabase-Dashboard unter Authentication → URL Configuration muss die Site URL `https://chrissi9290.github.io/dart-training/` sein, sonst führen Bestätigungs-Mails ins Leere.
 
-Ohne Eintrag funktionieren lokale Profile im Browser.
-
-## KI-Coach mit Claude (optional)
-Der eingebaute Coach läuft immer. Für frei formulierte Analysen durch Claude:
-```
-supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-supabase functions deploy coach
-```
+## KI-Coach mit Claude
+Die Edge Function `coach` ist bereitgestellt. Es fehlt nur das Secret `ANTHROPIC_API_KEY` (Supabase → Edge Functions → Secrets).
 Der API-Schlüssel bleibt auf dem Server. Jede Anfrage kostet ein paar Cent API-Guthaben.

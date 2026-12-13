@@ -28,12 +28,14 @@ const TASK: Record<string, string> = {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
+    const key = Deno.env.get('ANTHROPIC_API_KEY');
+    if (!key) throw new Error('Der KI-Coach ist noch nicht eingerichtet (API-Schlüssel fehlt).');
     const { kind, question, summary } = await req.json();
     const task = (TASK[kind] || TASK.tag) + (kind === 'frage' ? ' ' + String(question || '').slice(0, 800) : '');
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'x-api-key': Deno.env.get('ANTHROPIC_API_KEY') ?? '',
+        'x-api-key': key,
         'anthropic-version': '2023-06-01',
         'content-type': 'application/json',
       },
