@@ -1,4 +1,4 @@
-/* dart-Training – Coach: Analyse, Live-Tipps, Tagesplan, Wochenbericht, KI-Anbindung */
+/* ArrowMind – Coach: Analyse, Live-Tipps, Tagesplan, Wochenbericht, KI-Anbindung */
 (() => {
   const { G, ORDER, SK, goalFor, pct } = DT;
   const DAY = 864e5;
@@ -82,6 +82,7 @@
     switch (g) {
       case 'sco': return { visits: lvl >= 4 && seed % 3 === 0 ? 33 : 10 };
       case 'x01': return { start: 501 };
+      case 'bot': { const a = [40, 50, 60, 70, 80][lvl - 1], pr = G.bot.presets.find(x => x.c.avg === a); return JSON.parse(JSON.stringify(pr.c)) }
       case 'tre': return { num: lvl >= 4 ? pick([20, 19, 20, 18], seed) : 20, darts: 30 };
       case 'treRot': return { darts: 30 };
       case 'atc': return { mode: lvl <= 2 ? 'S' : lvl <= 4 ? 'D' : 'T' };
@@ -97,9 +98,9 @@
     }
     return {};
   }
-  const POOL = { sc: ['sco', 'x01'], tr: ['tre', 'treRot', 'shanghai', 'halve'], db: ['bob', 'dbl', 'dblOne'], co: ['co', 'coRnd', 'catch40'] };
+  const POOL = { sc: ['sco', 'x01', 'bot'], tr: ['tre', 'treRot', 'shanghai', 'halve'], db: ['bob', 'dbl', 'dblOne'], co: ['co', 'coRnd', 'catch40'] };
   const WARM = ['atc', 'bull', 'treRot'];
-  const MIN = { sco: 8, x01: 6, tre: 6, treRot: 6, atc: 6, bull: 5, shanghai: 8, halve: 8, bob: 10, dbl: 8, dblOne: 6, co: 12, coRnd: 10, catch40: 10 };
+  const MIN = { bot: 12, sco: 8, x01: 6, tre: 6, treRot: 6, atc: 6, bull: 5, shanghai: 8, halve: 8, bob: 10, dbl: 8, dblOne: 6, co: 12, coRnd: 10, catch40: 10 };
 
   function block(g, lvl, seed, why, sk) {
     const c = cfgFor(g, lvl, seed), goal = goalFor(g, c, lvl);

@@ -1,6 +1,6 @@
-# dart-Training
+# ArrowMind
 
-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, über 15 Trainings, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Statistik – und Autodarts direkt über den Board-Manager.
+KI-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, 16 Trainings inklusive Bot-Gegner, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Heatmap des Trefferbilds, Fortschrittskurven – Autodarts direkt über den Board-Manager und Verbindung zur Liga DartPulse.
 
 Online: https://chrissi9290.github.io/dart-training/
 
@@ -15,6 +15,7 @@ Online: https://chrissi9290.github.io/dart-training/
 | `js/coach.js` | Coach: Wurfbild-Analyse, Live-Tipps, Tagesplan, Wochenbericht, Stufenanpassung, KI-Anbindung |
 | `js/autodarts.js` | Verbindung zum Autodarts Board-Manager (`ws://IP:3180/api/events`, Ersatz: `http://IP:3180/api/state`) |
 | `js/store.js` | Konten und Speicher (lokal oder Supabase) |
+| `js/link.js` | Verbindung zu DartPulse: Trainingsergebnisse und Liga-Einstufung (Bot Ø 65, Best of 5) |
 | `js/app.js` | Oberfläche |
 | `supabase/schema.sql` | Tabelle für Online-Konten |
 | `supabase/functions/coach/` | KI-Coach (Claude) als Edge Function |
@@ -34,3 +35,6 @@ Im Supabase-Dashboard unter Authentication → URL Configuration muss die Site U
 ## KI-Coach
 Die Edge Function `coach` nutzt Google Gemini (kostenlos) über das Secret `GEMINI_API_KEY`. Ist zusätzlich `ANTHROPIC_API_KEY` gesetzt, antwortet Claude. Secrets: Supabase → Edge Functions → Secrets.
 Der API-Schlüssel bleibt auf dem Server. Jede Anfrage kostet ein paar Cent API-Guthaben.
+
+## DartPulse
+Unter „Mehr“ meldet man sich mit dem DartPulse-Konto an. Ergebnisse landen in `training_results` (Modus „ArrowMind · …“), das Einstufungsspiel setzt `profiles.placement_avg` wie das Einstufungsspiel in DartPulse.

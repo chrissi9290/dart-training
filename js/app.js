@@ -1,4 +1,4 @@
-/* dart-Training – Oberfläche */
+/* ArrowMind – Oberfläche */
 (() => {
   const { G, ORDER, nm, SK, CATS, prep, goalFor, pct } = DT;
   const C = DT.Coach, S = DT.Store, AD = DT.AD;
@@ -32,20 +32,27 @@
     plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'
   };
-  const FEAT = [['target', '15+ Trainings', 'Scoring, Treble, Doppel, Checkout, Shanghai, Halve-It, Catch 40, 501 und mehr – mit Varianten für jede Stufe.'],
-    ['coach', 'Coach mit Live-Tipps', 'Erkennt, ob deine Darts links, rechts, zu hoch oder zu tief landen, und sagt dir während des Trainings, woran du arbeiten kannst.'],
-    ['cal', 'Tages- & Wochenplan', 'Jeden Tag fünf Übungen passend zu deinem Stand. Jede Woche ein Bericht mit neuem Schwerpunkt.'],
-    ['chart', 'Statistik', 'Verlauf jeder Übung, Bestwerte, Stufen und dein Wurfbild auf einen Blick.'],
-    ['plug', 'Autodarts direkt', 'Verbindung über die IP deines Board-Managers – ohne Erweiterung, ohne Umweg.'],
-    ['user', 'Eigenes Konto', 'Anmelden und Fortschritt behalten. Online-Konten mit Supabase, auf Wunsch geräteübergreifend.']];
-  $('#featGrid').innerHTML = FEAT.map(([i, t, d]) => `<div class="card"><div class="ico"><svg viewBox="0 0 24 24">${ICO[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
+  ICO.heat = '<circle cx="12" cy="12" r="9"/><circle cx="10" cy="13" r="1.6"/><circle cx="13.5" cy="10" r="1.6"/><circle cx="12" cy="15.5" r="1.2"/><circle cx="15" cy="13.5" r="1.1"/>';
+  ICO.bot = '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M8.5 13h.01M15.5 13h.01M9 17h6"/>';
+  ICO.link = '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>';
+  const FEAT = [['coach', 'KI-Coach mit Live-Tipps', 'Erkennt, ob deine Darts links, rechts, zu hoch oder zu tief landen, und sagt dir während der Aufnahme, woran du arbeiten kannst. Täglicher Plan, wöchentlicher Bericht, Antworten von Gemini.', 'w3'],
+    ['heat', 'Heatmap deiner Darts', 'Jeder Dart mit genauer Position: ArrowMind zeigt dir deine Gruppe auf T20, D16 oder Bull und wie viele Millimeter sie danebenliegt.', 'w3'],
+    ['bot', 'Bot-Gegner', '501 gegen einen Computer von Ø 40 bis Ø 90 – mit denselben Stärken wie in DartPulse.'],
+    ['chart', 'Fortschrittskurven', 'Schnitt, Triple-, Doppel- und Checkout-Quote über Wochen und Monate.'],
+    ['plug', 'Autodarts direkt', 'Verbindung über die IP deines Board-Managers – ohne Erweiterung.'],
+    ['target', '16 Trainings', 'Scoring, Treble, Doppel, Checkout, Shanghai, Halve-It, Catch 40, 501 und mehr.'],
+    ['cal', 'Einstufung & Plan', 'Ein Test zum Start, danach passt sich jedes Ziel automatisch an.'],
+    ['link', 'Mit DartPulse verbunden', 'Ergebnisse und dein Einstufungsspiel landen direkt in deiner Liga.']];
+  $('#featGrid').innerHTML = FEAT.map(([i, t, d, w]) => `<div class="card${w ? ' ' + w : ''}"><div class="ico"><svg viewBox="0 0 24 24">${ICO[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test').map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
   /* ---------- Navigation ---------- */
   const PRIV = ['dashboard', 'training', 'coach', 'statistik', 'einstellungen'];
   const navRender = v => {
-    const items = S.user ? [['dashboard', 'Dashboard'], ['training', 'Training'], ['coach', 'Coach'], ['statistik', 'Statistik'], ['einstellungen', 'Einstellungen'], ['abmelden', 'Abmelden']] : [['start', 'Start'], ['login', 'Anmelden']];
-    $('#nav').innerHTML = items.map(([h, l]) => `<a href="#${h}"${h === v ? ' aria-current="page"' : ''}>${l}</a>`).join('');
+    const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear'], ['abmelden', 'Abmelden', 'out']] : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
+    const NI = { home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
+    $('#nav').innerHTML = items.map(([h, l, ic]) => `<a href="#${h}"${h === v ? ' aria-current="page"' : ''}${h === 'abmelden' ? ' class="x"' : ''}><svg viewBox="0 0 24 24">${NI[ic] || ICO[ic] || ''}</svg>${l}</a>`).join('');
+    document.body.classList.toggle('auth', !!S.user);
     const cta = S.user ? '#dashboard' : '#login';['#heroCta', '#bandCta'].forEach(s => $(s).setAttribute('href', cta));
     $('#heroCta').textContent = S.user ? 'Zum Dashboard' : 'Kostenlos starten';
   };
@@ -116,11 +123,12 @@
         <div class="card kpi"><span class="num">${esc(SK[plan.focus])}</span><span>Heutiger Schwerpunkt</span></div>
       </div>
       <div class="grid g2">
-        <div class="card plan"><div class="row" style="justify-content:space-between"><h3>Dein Plan für heute</h3><span class="tag n">ca. ${plan.blocks.reduce((s, b) => s + b.min, 0)} Min.</span></div>
+        <div class="card plan"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><h3>Dein Plan für heute</h3><p class="note" style="margin-top:4px">ca. ${plan.blocks.reduce((s, b) => s + b.min, 0)} Minuten · Schwerpunkt ${esc(SK[plan.focus])}</p></div><div class="ring" style="--p:${Math.round(done.length / plan.blocks.length * 100)}"><b>${done.length}/${plan.blocks.length}</b></div></div>
           ${plan.blocks.map((b, i) => `<div class="blk${done.includes(i) ? ' done' : ''}"><span class="chk">${done.includes(i) ? '✓' : i + 1}</span><div><b>${esc(G[b.g].name)}${presetLabel(b.g, b.c)}</b><small>${esc(b.why)}${b.goal != null ? ' Ziel: ' + goalText(b.g, b.goal) + '.' : ''}</small></div><button class="${done.includes(i) ? 'btn2' : 'btn'} sm" ${startBtn(b.g, b.c, { goal: b.goal, low: b.low, sk: b.sk, pb: i })}>${done.includes(i) ? 'Nochmal' : 'Start'}</button></div>`).join('')}
         </div>
         <div class="grid">
           <div class="card tipcard"><span class="tag">Coach-Tipp</span><p style="margin-top:10px">${esc(tip)}</p>${lastRep && lastRep.changes && lastRep.changes.length ? `<p class="note" style="margin-top:10px">Letzte Wochenanpassung: ${esc(lastRep.changes.join(', '))}</p>` : ''}<div class="row" style="margin-top:12px"><a class="btn2 sm" href="#coach">Zum Coach</a></div></div>
+          ${dpCard()}
           <div class="card"><h3>Deine Stufen</h3>${Object.keys(SK).map(k => `<div class="lvl"><span>${SK[k]}</span><div class="bar"><i style="width:${lv[k] * 20}%"></i></div><span>${lv[k]}/5</span></div>`).join('')}${!p.lv ? '<p class="note">Vorläufig – nach dem Test genau.</p>' : ''}</div>
           <div class="card"><h3>Letzte 7 Tage</h3><div class="days">${days.map(d => `<div><i style="height:${Math.max(3, d.v / mx * 100)}%"></i>${d.l}</div>`).join('')}</div></div>
         </div>
@@ -145,7 +153,7 @@
     if (!cur || cur.s.done) return;
     if (d.n === 25 && d.m === 3) d.m = 2;
     const aim = G[cur.g].view(cur.s).hl;
-    cur.th.push(d); cur.log.push([Date.now(), aim ? aim.n : -1, aim ? aim.m : 0, d.n, d.m, d.b === 'o' ? 1 : d.b === 'i' ? 2 : 0]);
+    cur.th.push(d); const xy = toMM(d); cur.log.push([Date.now(), aim ? aim.n : -1, aim ? aim.m : 0, d.n, d.m, d.b === 'o' ? 1 : d.b === 'i' ? 2 : 0].concat(xy || []));
     G[cur.g].apply(cur.s, d); mult = 1; flash(d);
     if (cur.th.length % 3 === 0) { const t = C.liveTip(cur, cur.th.length / 3); if (t) cur.tip = t }
     if (cur.s.done) finish();
@@ -156,8 +164,28 @@
     const p = P(), r = G[cur.g].res(cur.s), out = C.record(p, cur, r);
     p.darts = (p.darts || []).concat(cur.log).slice(-4000);
     cur.r = r; cur.out = out; save();
+    const L = DT.Link, c0 = cur;
+    if (L && L.user) {
+      (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
+        .catch(e => { c0.dp = 'DartPulse: ' + (e.message || e) }).then(() => { if (cur === c0 && view === 'training') renderGame() });
+    } else if (c0.g === 'bot' && c0.c.placement) c0.dp = 'Verbinde ArrowMind unter „Mehr“ mit DartPulse, damit die Einstufung in deiner Liga zählt.';
   };
-  $('#board').addEventListener('click', e => { const t = e.target.closest('[data-n]'); if (t && cur && !cur.s.done) { const m = +t.dataset.m; throwD({ n: +t.dataset.n, m, b: m === 1 && t.dataset.b !== 'd' ? t.dataset.b : undefined }) } });
+  $('#board').addEventListener('click', e => {
+    const t = e.target.closest('[data-n]'); if (!t || !cur || cur.s.done) return;
+    const svg = $('#board'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse()), m = +t.dataset.m;
+    throwD({ n: +t.dataset.n, m, b: m === 1 && t.dataset.b !== 'd' ? t.dataset.b : undefined, xy: [+q.x.toFixed(1), +(-q.y).toFixed(1)] });
+  });
+  /* Autodarts-Koordinaten in mm (y nach oben) umrechnen – Ausrichtung wird am gemeldeten Feld erkannt */
+  let orient = null;
+  const toMM = d => {
+    if (d.xy) return d.xy; if (!d.raw) return null;
+    const [rx, ry] = d.raw, C = [[170, 1], [170, -1], [1, 1], [1, -1]];
+    const tryC = ([sc, fy]) => [rx * sc, ry * sc * fy];
+    if (orient) return tryC(orient).map(v => +v.toFixed(1));
+    for (const c of C) { const [x, y] = tryC(c), sg = DT.segmentAt(x, y); if (d.n !== 0 && sg.n === d.n && sg.m === d.m) { orient = c; return [+x.toFixed(1), +y.toFixed(1)] } }
+    return null;
+  };
   document.addEventListener('keydown', e => { if (e.key === 'Backspace' && view === 'training' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { e.preventDefault(); undo() } });
 
   const renderTraining = () => {
@@ -182,6 +210,7 @@
       p.innerHTML = `<span class="gname">${esc(g.name)} – fertig</span><div class="big">${esc(r.txt.split(' · ')[0])}</div><p class="sub">${esc(r.txt)}${cur.goal != null ? ' · Ziel: ' + esc(goalText(cur.g, cur.goal)) : ''}</p>
         ${r.lv ? `<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(SK).map(k => `<div><b>${r.lv[k]}/5</b><span>${SK[k]}</span></div>`).join('')}</div>` : ''}
         ${o.msg ? `<div class="msg" style="margin-top:14px">${esc(o.msg)}</div>` : ''}
+        ${cur.dp ? `<div class="msg ${/DartPulse:/.test(cur.dp) ? 'e' : /Verbinde/.test(cur.dp) ? 'w' : ''}" style="margin-top:10px">${esc(cur.dp)}</div>` : ''}
         ${o.tip ? `<div class="live warn" style="margin-top:12px"><b>Coach</b><span>${esc(o.tip)}</span></div>` : ''}
         <div class="row" style="margin-top:16px">${cur.g !== 'test' ? '<button class="btn" id="again">Nochmal</button>' : ''}<button class="${cur.g === 'test' ? 'btn' : 'btn2'}" id="toDash">Zum Dashboard</button><button class="btn2" id="toLib">Andere Übung</button></div>`;
       const a = $('#again'); if (a) a.onclick = () => { const c = Object.assign({}, cur.c); if (c.rand) delete c.list; start(cur.g, c, { goal: cur.goal, low: cur.low, sk: cur.sk, pb: cur.pb }) };
@@ -193,7 +222,7 @@
     const vis = cur.th.slice(-(cur.th.length % 3 || 3));
     const t = cur.tip;
     p.innerHTML = `<div class="row" style="justify-content:space-between"><span class="gname">${esc(g.name)}${cur.goal != null ? ' · Ziel ' + esc(goalText(cur.g, cur.goal)) : ''}</span>${AD.state === 'an' ? '<span class="tag g">Autodarts aktiv</span>' : ''}</div>
-      <div class="big">${esc(v.t)}</div><p class="sub">${esc(v.sub)}</p>
+      <div class="big">${esc(v.t)}</div><p class="sub">${esc(v.sub)}</p>${v.note ? `<div class="botline">${esc(v.note)}</div>` : ''}
       <div class="stats">${v.stats.map(([k, x]) => `<div><b>${esc(x)}</b><span>${k}</span></div>`).join('')}</div>
       ${t ? `<div class="live ${t.k}"><b>Coach</b><span>${esc(t.t)}</span></div>` : ''}
       <div class="chips">${vis.map(d => `<span>${nm(d)}</span>`).join('')}</div>${keypad()}
@@ -202,6 +231,78 @@
     p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = +b.dataset.k; throwD({ n, m: n === 0 ? 0 : n === 25 ? (mult > 1 ? 2 : 1) : mult }) });
     $('#undo').onclick = undo;
     let q = 0; $('#quit').onclick = () => { if (!q && cur.th.length) { q = 1; $('#quit').textContent = 'Wirklich abbrechen?'; return } cur = null; renderTraining() };
+  };
+
+  /* ---------- DartPulse ---------- */
+  const PLACE = () => G.bot.presets.find(x => x.c.placement).c;
+  const dpCard = () => {
+    const L = DT.Link;
+    if (!L || !L.user) return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>DartPulse-Liga</h3><p class="note" style="margin-top:4px">Verbinde dein Liga-Konto: Ergebnisse und Einstufung landen dann direkt in DartPulse.</p></div></div><div class="row" style="margin-top:14px"><a class="btn2 sm" href="#einstellungen">Verbinden</a></div></div>`;
+    const pr = L.profile || {};
+    return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>${esc(pr.name || 'DartPulse')}</h3><p class="note" style="margin-top:4px">${pr.placement_avg != null ? 'Liga-Einstufung: <b style="color:var(--ink)">Ø ' + esc((+pr.placement_avg).toFixed(1)) + '</b> · ' + dDE(pr.placement_at) : 'Noch keine Liga-Einstufung'}</p></div></div>
+      <div class="row" style="margin-top:14px"><button class="${pr.placement_avg != null ? 'btn2' : 'btn'} sm" ${startBtn('bot', PLACE())}>${pr.placement_avg != null ? 'Einstufung wiederholen' : 'Einstufungsspiel starten'}</button><span class="tag g">verbunden</span></div></div>`;
+  };
+
+  /* ---------- Heatmap ---------- */
+  let heatSel = null;
+  const aimLabel = (n, m) => n === 25 ? 'Bull' : (m === 3 ? 'T' : m === 2 ? 'D' : m === 1 ? 'S' : '') + n;
+  const heatCard = p => {
+    const ds = (p.darts || []).filter(x => x.length >= 8 && x[1] >= 1), groups = {};
+    ds.forEach(x => { const k = x[1] + '|' + (x[1] === 25 ? 0 : x[2]); (groups[k] = groups[k] || []).push(x) });
+    const keys = Object.keys(groups).filter(k => groups[k].length >= 3).sort((a, b) => groups[b].length - groups[a].length).slice(0, 6);
+    if (!keys.length) return `<div class="card"><h3>Heatmap deiner Darts</h3><p class="note" style="margin-top:8px">Noch keine Positionsdaten. Die Heatmap füllt sich, sobald du aufs Board tippst oder mit Autodarts wirfst – Autodarts liefert die genaue Position jedes Darts.</p></div>`;
+    if (!keys.includes(heatSel)) heatSel = keys[0];
+    const [n, m] = heatSel.split('|').map(Number), g = groups[heatSel].slice(-250);
+    const [ax, ay] = n === 25 ? [0, 0] : DT.aimPoint({ n, m: m || 1 });
+    const cx = g.reduce((s, x) => s + x[6], 0) / g.length, cy = g.reduce((s, x) => s + x[7], 0) / g.length;
+    const sd = Math.sqrt(g.reduce((s, x) => s + (x[6] - cx) ** 2 + (x[7] - cy) ** 2, 0) / g.length);
+    const dx = cx - ax, dy = cy - ay, hit = g.filter(x => x[3] === n && (m === 0 || x[4] === m)).length;
+    const hz = Math.abs(dx) < 2 ? 'mittig' : Math.round(Math.abs(dx)) + ' mm ' + (dx > 0 ? 'rechts' : 'links'), vt = Math.abs(dy) < 2 ? 'auf Höhe' : Math.round(Math.abs(dy)) + ' mm ' + (dy > 0 ? 'zu hoch' : 'zu tief');
+    const tip = Math.abs(dy) >= Math.abs(dx) && Math.abs(dy) >= 5 ? (dy > 0 ? C.TIPS.high : C.TIPS.low) : Math.abs(dx) >= 5 ? (dx > 0 ? C.TIPS.right : C.TIPS.left) : sd > 30 ? 'Deine Mitte stimmt – arbeite an der Streuung: gleicher Stand, gleicher Ablauf, lockerer Griff.' : 'Saubere Gruppe genau auf dem Ziel. Weiter so!';
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Heatmap deiner Darts</h3><span class="tag n">${g.length} Darts</span></div>
+      <div class="cats" style="margin:14px 0 6px">${keys.map(k => { const [a, b] = k.split('|').map(Number); return `<button class="sm" aria-pressed="${k === heatSel}" data-heat="${k}">${aimLabel(a, b)}</button>` }).join('')}</div>
+      <div class="heat"><svg class="board dim" viewBox="-200 -200 400 400" aria-label="Trefferbild auf ${aimLabel(n, m)}"><defs><radialGradient id="hg"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".95"/><stop offset=".55" stop-color="#ff8a5b" stop-opacity=".45"/><stop offset="1" stop-color="#ff8a5b" stop-opacity="0"/></radialGradient></defs>${boardSVG('m')}
+        <g>${g.map(x => `<circle class="dot" cx="${x[6]}" cy="${-x[7]}" r="9" fill="url(#hg)"/>`).join('')}</g>
+        <path class="aim" d="M${ax - 9} ${-ay}h18M${ax} ${-ay - 9}v18"/><circle class="cen" cx="${cx.toFixed(1)}" cy="${(-cy).toFixed(1)}" r="${Math.max(5, Math.min(60, sd)).toFixed(1)}"/></svg>
+        <div><p class="eyebrow">Deine Gruppe auf ${aimLabel(n, m)}</p><p class="off" style="margin-top:6px">${esc(vt)}</p><p class="off" style="font-size:18px;margin-top:2px">${esc(hz)}</p>
+          <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>±${Math.round(sd)} mm</b><span>Streuung</span></div><div><b>${pct(hit, g.length)} %</b><span>im Zielfeld</span></div></div>
+          <p style="font-size:15px">${esc(tip)}</p><p class="note" style="margin-top:8px">Blaues Kreuz = Zielpunkt, weißer Kreis = Mitte und Streuung deiner Darts.</p></div></div></div>`;
+  };
+
+  /* ---------- Fortschrittskurven ---------- */
+  let curveSel = 'sc';
+  const MET = {
+    sc: { l: 'Scoring-Schnitt', u: '', games: ['sco', 'x01', 'bot', 'test'], f: h => { const m = /Ø ([\d.]+)/.exec(h.txt || ''); return m ? +m[1] : null } },
+    tr: { l: 'Triple-Quote', u: ' %', games: ['tre', 'treRot'], f: h => h.v },
+    db: { l: 'Doppel-Quote', u: ' %', games: ['dbl', 'dblOne'], f: h => h.v },
+    co: { l: 'Checkout-Quote', u: ' %', games: ['co', 'coRnd'], f: h => h.v * 10 }
+  };
+  const weekNo = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return d.getFullYear() * 100 + 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7) };
+  const curveCard = p => {
+    const M = MET[curveSel], pts = p.hist.filter(h => M.games.includes(h.g)).map(h => ({ d: h.d, v: M.f(h) })).filter(x => x.v != null && isFinite(x.v));
+    const weeks = {}; pts.forEach(x => (weeks[weekNo(x.d)] = weeks[weekNo(x.d)] || []).push(x.v));
+    const wk = Object.keys(weeks).sort();
+    const series = wk.length >= 3 ? wk.slice(-12).map(k => ({ l: 'KW ' + String(k).slice(-2), v: weeks[k].reduce((a, b) => a + b, 0) / weeks[k].length }))
+      : pts.slice(-20).map(x => ({ l: dDE(x.d), v: x.v }));
+    const head = `<div class="row" style="justify-content:space-between"><h3>Fortschritt</h3><span class="tag n">${wk.length >= 3 ? 'pro Woche' : 'pro Einheit'}</span></div>
+      <div class="cats" style="margin:14px 0 4px">${Object.entries(MET).map(([k, x]) => `<button class="sm" aria-pressed="${k === curveSel}" data-curve="${k}">${x.l}</button>`).join('')}</div>`;
+    if (series.length < 2) return `<div class="card">${head}<p class="note" style="margin-top:10px">Noch zu wenige Werte für eine Kurve. Spiele dafür ${M.games.map(g => G[g].name).join(', ')}.</p></div>`;
+    const W = Math.max(300, Math.round(($('#stats').clientWidth || 680) - 46)), H = W < 500 ? 200 : 240, L = 40, R = 14, T = 16, B = 30, vs = series.map(x => x.v);
+    let lo = Math.min(...vs), hi = Math.max(...vs); const pad = Math.max(2, (hi - lo) * .15); lo = Math.max(0, lo - pad); hi += pad;
+    const X = i => L + i * (W - L - R) / (series.length - 1), Y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const line = series.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x.v).toFixed(1)).join('');
+    const ticks = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3);
+    const n3 = Math.min(3, Math.floor(series.length / 2)), a0 = vs.slice(0, n3).reduce((a, b) => a + b, 0) / n3, a1 = vs.slice(-n3).reduce((a, b) => a + b, 0) / n3, dlt = a1 - a0;
+    const step = Math.ceil(series.length / 7);
+    return `<div class="card">${head}
+      <div class="row" style="margin-top:10px;gap:14px"><span class="trend" style="color:${dlt >= 0 ? 'var(--grn)' : 'var(--red)'}">${dlt >= 0 ? '+' : '−'}${Math.abs(dlt).toFixed(1)}${M.u}</span><span class="note">${M.l}: Ø der letzten ${n3} gegenüber den ersten ${n3} Werten · aktuell ${vs.at(-1).toFixed(1)}${M.u}</span></div>
+      <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${M.l} im Verlauf"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d5e" stop-opacity=".35"/><stop offset="1" stop-color="#ff4d5e" stop-opacity="0"/></linearGradient></defs>
+        ${ticks.map(t => `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}"/><text x="${L - 8}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end">${Math.round(t)}</text>`).join('')}
+        <path d="${line}L${X(series.length - 1).toFixed(1)} ${H - B}L${L} ${H - B}Z" fill="url(#cg)"/>
+        <path d="${line}" fill="none" stroke="#ff4d5e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        ${series.map((x, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="${i === series.length - 1 ? 6 : 3.5}" fill="${i === series.length - 1 ? '#ff4d5e' : 'var(--card)'}" stroke="#ff4d5e" stroke-width="2"/>`).join('')}
+        ${series.map((x, i) => i % step === 0 || i === series.length - 1 ? `<text x="${X(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(x.l)}</text>` : '').join('')}
+      </svg></div>`;
   };
 
   /* ---------- Coach ---------- */
@@ -236,7 +337,9 @@
           </div>
         </div>
       </div>
-      ${(p.reports || []).length ? `<div class="card" style="margin-top:14px"><h3>Frühere Wochen</h3><table><thead><tr><th>Woche bis</th><th>Fokus</th><th>Anpassung</th></tr></thead><tbody>${p.reports.slice().reverse().map(r => `<tr><td>${dDE(r.d)}</td><td>${esc(SK[r.focus] || '')}</td><td>${esc((r.changes || []).join(', ') || 'keine')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+      <div style="margin-top:16px">${heatCard(p)}</div>
+      ${(p.reports || []).length ? `<div class="card" style="margin-top:16px"><h3>Frühere Wochen</h3><table><thead><tr><th>Woche bis</th><th>Fokus</th><th>Anpassung</th></tr></thead><tbody>${p.reports.slice().reverse().map(r => `<tr><td>${dDE(r.d)}</td><td>${esc(SK[r.focus] || '')}</td><td>${esc((r.changes || []).join(', ') || 'keine')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    $('#coach').querySelectorAll('[data-heat]').forEach(b => b.onclick = () => { heatSel = b.dataset.heat; renderCoach() });
     const sf = $('#setFocus'); if (sf) sf.onclick = () => { p.weekFocus = rep.focus; p.plan = null; save(); renderCoach() };
     $('#coach').querySelectorAll('[data-ai]').forEach(b => b.onclick = async () => {
       const out = $('#aiOut'); out.textContent = 'Der Coach denkt nach …';
@@ -246,6 +349,7 @@
   const diff = (a, b) => b ? ` <span class="chg ${a >= b ? 'up' : 'dn'}">${a >= b ? '+' : ''}${a - b}</span>` : '';
 
   /* ---------- Statistik ---------- */
+  const fmtN = v => Number.isInteger(+v) ? v : (+v).toFixed(1);
   const renderStats = () => {
     const p = P(), h = p.hist;
     if (!h.length) { $('#stats').innerHTML = '<h2>Statistik</h2><div class="card"><p class="mut">Noch keine Einheiten gespeichert. Starte mit dem Einstufungstest oder dem Tagesplan.</p><div class="row" style="margin-top:12px"><a class="btn" href="#dashboard">Zum Dashboard</a></div></div>'; return }
@@ -253,9 +357,11 @@
     const lv = C.levels(p);
     $('#stats').innerHTML = `<h2>Statistik</h2>
       <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><span class="num">${h.length}</span><span>Einheiten gesamt</span></div><div class="card kpi"><span class="num">${h.reduce((s, x) => s + (x.darts || 0), 0)}</span><span>Darts gesamt</span></div>${Object.keys(SK).slice(0, 2).map(k => `<div class="card kpi"><span class="num">${lv[k]}/5</span><span>${SK[k]}</span></div>`).join('')}</div>
-      <div class="grid g2">${Object.keys(by).map(g => { const a = by[g].slice(-10), low = !!(G[g] && G[g].low), mx = Math.max(...a.map(x => x.v), 1), best = low ? Math.min(...by[g].map(x => x.v)) : Math.max(...by[g].map(x => x.v));
-        return `<div class="card gstat"><h3>${esc(G[g] ? G[g].name : g)}<small>${by[g].length}× · Bestwert ${esc(best)}</small></h3>${a.map(x => `<div class="hrow"><span>${dDE(x.d)}</span><div class="bar${low ? ' r' : ''}"><i style="width:${Math.max(2, x.v / mx * 100)}%"></i></div><span>${esc(x.v)}</span></div>`).join('')}</div>` }).join('')}</div>
+      <div style="margin-bottom:16px">${curveCard(p)}</div>
+      <div class="grid g2">${Object.keys(by).map(g => { const a = by[g].slice(-10), low = !!(G[g] && G[g].low), mx = Math.max(...a.map(x => x.v), 1), best = fmtN(low ? Math.min(...by[g].map(x => x.v)) : Math.max(...by[g].map(x => x.v)));
+        return `<div class="card gstat"><h3>${esc(G[g] ? G[g].name : g)}<small>${by[g].length}× · Bestwert ${esc(best)}</small></h3>${a.map(x => `<div class="hrow"><span>${dDE(x.d)}</span><div class="bar${low ? ' r' : ''}"><i style="width:${Math.max(2, x.v / mx * 100)}%"></i></div><span>${esc(fmtN(x.v))}</span></div>`).join('')}</div>` }).join('')}</div>
       <div class="card scroll" style="margin-top:14px"><h3>Letzte Einheiten</h3><table><thead><tr><th>Datum</th><th>Übung</th><th>Ergebnis</th><th>Ziel</th></tr></thead><tbody>${h.slice(-20).reverse().map(x => `<tr><td>${new Date(x.d).toLocaleDateString('de-DE')}</td><td>${esc(G[x.g] ? G[x.g].name : x.g)}</td><td>${esc(x.txt)}</td><td>${x.gr == null ? '–' : x.gr >= 1 ? '<span class="tag g">erreicht</span>' : Math.round(x.gr * 100) + ' %'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#stats').querySelectorAll('[data-curve]').forEach(b => b.onclick = () => { curveSel = b.dataset.curve; renderStats() });
   };
 
   /* ---------- Einstellungen ---------- */
@@ -280,18 +386,39 @@
         <div class="card"><h3>Konto</h3><p class="note" style="margin-top:4px">${S.user.cloud ? 'Online-Konto: ' + esc(S.user.email) : 'Lokales Profil in diesem Browser'}</p>
           <label for="pname">Spielername</label><input id="pname" value="${esc(p.name)}">
           <div class="row" style="margin-top:12px"><button class="btn2" id="saveName">Speichern</button><a class="btn2" href="#abmelden">Abmelden</a></div></div>
+        <div class="card" id="dpBox"></div>
         <div class="card"><h3>Daten</h3><p class="note" style="margin-top:4px">Sichern oder auf ein anderes Gerät übertragen.</p>
           <div class="row" style="margin-top:12px"><button class="btn2" id="exp">Daten kopieren</button><button class="btn2" id="rst">Alle Daten löschen</button></div>
           <label for="imp">Daten einfügen</label><textarea id="imp" placeholder="Kopierte Daten hier einfügen"></textarea>
           <div class="row" style="margin-top:10px"><button class="btn2" id="impGo">Übernehmen</button></div><div id="dMsg" style="margin-top:10px"></div></div>
       </div></div>`;
-    adUI();
+    adUI(); dpBox();
     $('#adGo').onclick = () => AD.connect($('#ip').value);
     $('#adStop').onclick = () => AD.disconnect();
     $('#saveName').onclick = () => { p.name = $('#pname').value.trim() || p.name; save(); $('#dMsg').innerHTML = '<div class="msg">Gespeichert.</div>' };
     $('#exp').onclick = () => navigator.clipboard.writeText(JSON.stringify(p)).then(() => $('#dMsg').innerHTML = '<div class="msg">Daten kopiert.</div>', () => $('#dMsg').innerHTML = '<div class="msg e">Kopieren nicht erlaubt.</div>');
     $('#impGo').onclick = () => { try { S.importData($('#imp').value); $('#dMsg').innerHTML = '<div class="msg">Daten übernommen.</div>' } catch (e) { $('#dMsg').innerHTML = '<div class="msg e">Das sind keine gültigen Daten.</div>' } };
     $('#rst').onclick = () => { if (!resetStep) { resetStep = 1; $('#rst').textContent = 'Wirklich alles löschen?'; return } resetStep = 0; S.resetData(); renderSettings(); $('#dMsg').innerHTML = '<div class="msg">Alle Trainingsdaten gelöscht.</div>' };
+  };
+
+  const dpBox = () => {
+    const b = $('#dpBox'), L = DT.Link; if (!b) return;
+    if (L && L.user) {
+      const pr = L.profile || {};
+      b.innerHTML = `<div class="dp"><div class="logo2">DP</div><div><h3>DartPulse verbunden</h3><p class="note" style="margin-top:4px">${esc(pr.name || L.user.email)}${pr.placement_avg != null ? ' · Einstufung Ø ' + esc((+pr.placement_avg).toFixed(1)) : ''}</p></div></div>
+        <label class="check"><input type="checkbox" id="dpSend" ${L.sendOn() ? 'checked' : ''}>Trainingsergebnisse an DartPulse melden</label>
+        <p class="note" style="margin-top:8px">Das Einstufungsspiel (Bot Ø 65, Best of 5) trägt deinen Average als Liga-Einstufung ein – genau wie in DartPulse.</p>
+        <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn('bot', PLACE())}>Einstufungsspiel</button><button class="btn2 sm" id="dpOut">Trennen</button></div>`;
+      $('#dpSend').onchange = e => L.setSend(e.target.checked);
+      $('#dpOut').onclick = async () => { await L.logout(); dpBox() };
+      bindStarts(b);
+    } else {
+      b.innerHTML = `<div class="dp"><div class="logo2">DP</div><div><h3>Mit DartPulse verbinden</h3><p class="note" style="margin-top:4px">Melde dich mit deinem DartPulse-Konto an. Der Login bleibt nur in diesem Browser.</p></div></div>
+        <form id="dpForm"><label for="dpMail">E-Mail (DartPulse)</label><input id="dpMail" type="email" autocomplete="email" required>
+        <label for="dpPw">Passwort (DartPulse)</label><input id="dpPw" type="password" autocomplete="current-password" required>
+        <div id="dpErr" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn" type="submit">Verbinden</button></div></form>`;
+      $('#dpForm').onsubmit = async e => { e.preventDefault(); $('#dpErr').innerHTML = '<p class="note">Verbinde …</p>'; try { await L.login($('#dpMail').value.trim(), $('#dpPw').value); dpBox() } catch (x) { $('#dpErr').innerHTML = `<div class="msg e">${esc(x.message || x)}</div>` } };
+    }
   };
 
   /* ---------- Autodarts-Status ---------- */
@@ -307,6 +434,7 @@
   /* ---------- Start ---------- */
   (async () => {
     const ok = await S.init();
+    DT.Link.init().then(() => { if (view === 'dashboard') renderDash(); if (view === 'einstellungen') dpBox() });
     if (ok) { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip) AD.connect(ip) }
     adUI(); route();
   })();

@@ -1,4 +1,4 @@
-/* dart-Training – Konten und Speicher (lokal oder Supabase) */
+/* ArrowMind – Konten und Speicher (lokal oder Supabase) */
 (() => {
   const C = window.DT_CONFIG || {};
   const ls = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };

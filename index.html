@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dart-Training</title>
-<meta name="claude:search" content="Dart-Trainingscenter mit Startseite, Anmeldung, Dashboard, über 15 Trainingsspielen, Einstufungstest und einem Coach, der täglich einen Trainingsplan erstellt, wöchentlich auswertet und während des Trainings Tipps zum Wurfbild gibt. Würfe kommen per Klick aufs Board, Tastenfeld oder direkt vom Autodarts Board-Manager über die IP-Adresse. Modernes dunkles Design mit leuchtendem Dartboard.">
+<meta name="theme-color" content="#090a0e">
+<title>ArrowMind</title>
+<meta name="claude:search" content="ArrowMind ist ein Dart-Trainingscenter mit Startseite, Anmeldung, Dashboard, über 15 Trainingsspielen, Bot-Gegner, Einstufungstest und einem KI-Coach mit Tagesplan, Wochenbericht, Live-Tipps, Heatmap des Trefferbilds und Fortschrittskurven. Würfe kommen per Klick aufs Board, Tastenfeld oder direkt vom Autodarts Board-Manager; Ergebnisse lassen sich mit der Liga-Seite DartPulse verbinden. Modernes dunkles Design mit Korallrot und Mint.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2312141b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23ff4d5e' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%232fdc98'/%3E%3C/svg%3E">
 </head>
 <body>
 <header><div class="wrap">
-  <a class="logo" href="#start">dart<span>-</span>Training</a>
-  <nav id="nav"></nav>
+  <a class="logo" href="#start" aria-label="ArrowMind Startseite"><svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d5e"/><stop offset="1" stop-color="#ff8a5b"/></linearGradient></defs><circle cx="20" cy="20" r="18" fill="none" stroke="url(#lg)" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#2fdc98" stroke-width="3"/><circle cx="20" cy="20" r="3.4" fill="url(#lg)"/><path d="M38 2 22.5 17.5M38 2h-7M38 2v7" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg><span>Arrow<b>Mind</b></span></a>
+  <nav id="nav" aria-label="Hauptnavigation"></nav>
   <a class="pill" id="adPill" href="#einstellungen" title="Autodarts-Verbindung"><i></i><b>Autodarts</b><em id="adTxt" style="font-style:normal">aus</em></a>
 </div></header>
 
@@ -21,23 +23,28 @@
 <section class="view" id="v-start">
   <div class="wrap hero">
     <div>
-      <span class="tag">Trainingscenter für Steeldart</span>
-      <h1 style="margin-top:14px">Trainiere wie ein Profi – mit deinem <em>persönlichen Coach</em></h1>
-      <p>Einstufungstest, Tagesplan, Wochenbericht und Tipps zu deinem Wurfbild – direkt während du wirfst. Deine Darts kommen automatisch von Autodarts oder per Klick aufs Board.</p>
-      <div class="row"><a class="btn" href="#login" id="heroCta">Kostenlos starten</a><a class="btn2" href="#features">Mehr erfahren</a></div>
+      <span class="tag">KI-Trainingscenter für Steeldart</span>
+      <h1 style="margin-top:16px">Dein Coach, der jeden <em>Dart versteht</em></h1>
+      <p>ArrowMind misst deinen Stand, plant jeden Tag dein Training, zeigt dir als Heatmap, wo deine Darts wirklich landen, und sagt dir live, was du verbessern kannst – mit Autodarts oder per Klick.</p>
+      <div class="row"><a class="btn" href="#login" id="heroCta">Kostenlos starten</a><a class="btn2" href="#features">Was drin ist</a></div>
     </div>
-    <div class="bwrap"><svg class="board" id="heroBoard" viewBox="-200 -200 400 400" aria-hidden="true"></svg></div>
+    <div class="hstage">
+      <div class="bwrap"><svg class="board" id="heroBoard" viewBox="-200 -200 400 400" aria-hidden="true"></svg></div>
+      <div class="float a"><b class="g">+12 %</b><span>Doppelquote in 4 Wochen</span></div>
+      <div class="float b"><b>Ø 64,3</b><span>gegen Bot Ø 60 · Sieg 2:1</span></div>
+      <div class="float c"><b class="r">3 mm tief</b><span>deine T20-Gruppe</span></div>
+    </div>
   </div>
   <div class="wrap sec feat" id="features">
     <h2>Alles für dein Training</h2>
-    <div class="grid g3" id="featGrid"></div>
+    <div class="bento" id="featGrid"></div>
   </div>
   <div class="wrap sec">
     <h2>So funktioniert's</h2>
     <div class="grid g3 steps">
       <div class="card"><h3>Anmelden & testen</h3><p>Der Einstufungstest misst in rund 50 Darts Scoring, Treffsicherheit, Doppel und Checkout.</p></div>
-      <div class="card"><h3>Täglich trainieren</h3><p>Der Coach baut jeden Tag einen Plan aus fünf Übungen – mit Zielen, die zu deinem Stand passen.</p></div>
-      <div class="card"><h3>Besser werden</h3><p>Erreichst du Ziele, wird es schwerer. Jede Woche gibt's einen Bericht mit konkreten Verbesserungen.</p></div>
+      <div class="card"><h3>Täglich trainieren</h3><p>Jeden Tag ein Plan aus fünf Übungen – mit Zielen, die genau zu deinem Stand passen.</p></div>
+      <div class="card"><h3>Besser werden</h3><p>Erreichst du Ziele, wird es schwerer. Jede Woche ein Bericht mit konkreten Verbesserungen.</p></div>
     </div>
   </div>
   <div class="wrap sec">
@@ -45,24 +52,23 @@
     <div class="glist" id="gameList"></div>
   </div>
   <div class="wrap sec">
-    <div class="band"><h2 style="margin:0">Bereit für die nächste Session?</h2><p>Board-Manager verbinden, Plan öffnen, werfen. Der Coach erledigt den Rest.</p><a class="btn" href="#login" id="bandCta">Jetzt loslegen</a></div>
+    <div class="band"><h2 style="margin:0">Bereit für die nächste Session?</h2><p>Board-Manager verbinden, Tagesplan öffnen, werfen. ArrowMind erledigt den Rest – und meldet deine Ergebnisse auf Wunsch an deine DartPulse-Liga.</p><a class="btn" href="#login" id="bandCta">Jetzt loslegen</a></div>
   </div>
 </section>
 
 <!-- Anmeldung -->
-<section class="view" id="v-login"><div class="wrap auth">
+<section class="view" id="v-login"><div class="wrap auth-grid">
   <div>
-    <h2>Willkommen am Oche</h2>
-    <p class="mut" style="font-size:18px;max-width:46ch">Melde dich an, damit Coach, Plan und Statistik dich wiedererkennen.</p>
-    <svg class="board" id="loginBoard" viewBox="-200 -200 400 400" aria-hidden="true" style="max-width:280px;margin-top:24px"></svg>
+    <span class="tag b">Willkommen</span>
+    <h2 style="margin-top:14px">Schön, dass du am Oche stehst</h2>
+    <p class="mut" style="font-size:18px;max-width:46ch">Melde dich an, damit Coach, Plan und Statistik dich wiedererkennen – auf jedem Gerät.</p>
+    <svg class="board" id="loginBoard" viewBox="-200 -200 400 400" aria-hidden="true" style="max-width:280px;margin-top:28px"></svg>
   </div>
   <div class="card" id="authBox"></div>
 </div></section>
 
-<!-- Dashboard -->
 <section class="view" id="v-dashboard"><div class="wrap sec" id="dash"></div></section>
 
-<!-- Training -->
 <section class="view" id="v-training">
   <div class="wrap sec" id="lib"></div>
   <div class="wrap game" id="game" hidden>
@@ -71,23 +77,19 @@
   </div>
 </section>
 
-<!-- Coach -->
 <section class="view" id="v-coach"><div class="wrap sec" id="coach"></div></section>
-
-<!-- Statistik -->
 <section class="view" id="v-statistik"><div class="wrap sec" id="stats"></div></section>
-
-<!-- Einstellungen -->
 <section class="view" id="v-einstellungen"><div class="wrap sec" id="settings"></div></section>
 </main>
 
-<footer><div class="wrap row" style="justify-content:space-between"><span>dart-Training · Trainingscenter</span><span>Daten bleiben in deinem Konto bzw. Browser.</span></div></footer>
+<footer><div class="wrap row" style="justify-content:space-between"><span>ArrowMind · Dart-Trainingscenter</span><span>Deine Daten bleiben in deinem Konto.</span></div></footer>
 
 <script src="js/config.js"></script>
 <script src="js/games.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/autodarts.js"></script>
 <script src="js/store.js"></script>
+<script src="js/link.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

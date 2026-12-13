@@ -1,4 +1,4 @@
-/* dart-Training – Autodarts direkt über den Board-Manager (IP:3180) */
+/* ArrowMind – Autodarts direkt über den Board-Manager (IP:3180) */
 (() => {
   const AD = { ws: null, timer: null, host: '', state: 'aus', info: '', prev: [], fails: 0, onThrow: null, onStatus: null, log: [] };
 
@@ -31,7 +31,7 @@
     if (isPrefix) start = prev.length; else start = 0;
     if (keys.length === 0) { AD.prev = []; return }
     if (!isPrefix && keys.length <= prev.length && keys.every((k, i) => k === prev[i])) { AD.prev = keys; return } // Korrektur/Entfernen
-    for (let i = start; i < t.length; i++) { const d = toDart(t[i].segment); AD.log.unshift(DT.nm(d)); AD.log = AD.log.slice(0, 12); AD.onThrow && AD.onThrow(d) }
+    for (let i = start; i < t.length; i++) { const d = toDart(t[i].segment); const c = t[i].coords; if (c && isFinite(c.x) && isFinite(c.y)) d.raw = [+c.x, +c.y]; AD.log.unshift(DT.nm(d)); AD.log = AD.log.slice(0, 12); AD.onThrow && AD.onThrow(d) }
     AD.prev = keys;
   };
 

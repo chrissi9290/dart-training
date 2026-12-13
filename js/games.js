@@ -1,4 +1,4 @@
-/* dart-Training – Spiele-Engine */
+/* ArrowMind – Spiele-Engine */
 window.DT = window.DT || {};
 (() => {
   const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -178,6 +178,65 @@ window.DT = window.DT || {};
     res: s => ({ v: s.pts, txt: s.pts + ' Punkte · ' + s.outs + ' Checks' })
   };
 
+  /* Bot-Gegner – gleiche Geometrie und Stufen wie DartPulse */
+  const RB = { bull: 6.35, outer: 15.9, tIn: 99, tOut: 107, dIn: 162, dOut: 170 };
+  const segmentAt = (x, y) => {
+    const r = Math.hypot(x, y);
+    if (r <= RB.bull) return { n: 25, m: 2 }; if (r <= RB.outer) return { n: 25, m: 1 }; if (r > RB.dOut) return { n: 0, m: 0 };
+    const ang = Math.atan2(y, x) * 180 / Math.PI, k = ((Math.round((90 - ang) / 18) % 20) + 20) % 20, n = ORDER[k];
+    if (r >= RB.tIn && r <= RB.tOut) return { n, m: 3 }; if (r >= RB.dIn) return { n, m: 2 };
+    return { n, m: 1, b: r > RB.tOut ? 'o' : 'i' };
+  };
+  const aimPoint = d => { if (d.n === 25) return [0, 0]; const a = (90 - ORDER.indexOf(d.n) * 18) * Math.PI / 180, r = d.m === 3 ? 103 : d.m === 2 ? 166 : 135; return [r * Math.cos(a), r * Math.sin(a)] };
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+  const gauss = R => { let u = 0, v = 0; while (!u) u = R(); while (!v) v = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) };
+  const GOODD = [32, 40, 16, 24, 36, 20, 8, 12, 28, 4, 2];
+  const chooseTarget = (rest, left) => {
+    const r = rest <= 170 ? route(rest, left) : null; if (r) return r[0];
+    if (rest > 70) return { n: 20, m: 3 };
+    for (const g of GOODD) { const s = rest - g; if (s >= 1 && s <= 20) return { n: s, m: 1 } }
+    return rest > 40 ? { n: 20, m: 1 } : { n: Math.max(1, Math.floor(rest / 2)), m: 2 };
+  };
+  const LEVELS = [[30, 27.4], [40, 20.7], [50, 16.5], [60, 13.2], [70, 11.1], [80, 9.1], [90, 7.8], [100, 6.3], [110, 5.2]];
+  const botVisit = s => {
+    const R = rng(s.c.seed + s.leg * 7919 + s.bv * 131), b = s.b; b.vs = b.rem; const darts = [];
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = aimPoint(chooseTarget(b.rem, 3 - i)), d = segmentAt(x + gauss(R) * s.c.sigma, y + gauss(R) * s.c.sigma);
+      darts.push(d); const nr = b.rem - val(d);
+      if (nr < 0 || nr === 1 || (nr === 0 && d.m !== 2)) { b.rem = b.vs; break }
+      b.rem = nr; if (nr === 0) break;
+    }
+    s.bv++; s.botLast = darts; s.bDarts += darts.length; s.bPts += b.vs - b.rem;
+    if (b.rem === 0) legWon(s, 1);
+  };
+  const legWon = (s, w) => {
+    s.legs[w]++; s.lastLeg = w;
+    if (s.legs[w] >= s.c.legs) { s.done = 1; return }
+    s.leg++; s.starter = 1 - s.starter; s.p = { rem: s.c.start, vs: s.c.start, k: 0 }; s.b = { rem: s.c.start, vs: s.c.start }; s.botLast = null;
+    if (s.starter === 1) botVisit(s);
+  };
+  G.bot = {
+    name: 'Gegen den Bot', cat: 'sc', sk: 'sc', desc: '501 Double-Out gegen einen Computer mit einstellbarem Schnitt. Gleiche Bot-Stärken wie in DartPulse.',
+    presets: [[40, 2], [50, 2], [60, 2], [70, 2], [80, 2], [90, 2]].map(([a, l]) => ({ l: 'Ø ' + a, c: { avg: a, sigma: LEVELS.find(x => x[0] === a)[1], legs: l, start: 501, rand: 'seed' } }))
+      .concat({ l: 'Liga-Einstufung', c: { avg: 65, sigma: 12.15, legs: 3, start: 501, placement: true, rand: 'seed' } }),
+    goals: [35, 45, 58, 70, 85],
+    init(c) { const s = { c, leg: 0, starter: 0, legs: [0, 0], p: { rem: c.start, vs: c.start, k: 0 }, b: { rem: c.start, vs: c.start }, bv: 0, pPts: 0, pDarts: 0, bPts: 0, bDarts: 0, coAtt: 0, coHit: 0, botLast: null, done: 0 }; return s },
+    apply(s, d) {
+      const p = s.p, before = p.k % 3 === 0 ? p.rem : p.vs;
+      if (p.rem === 50 || (p.rem <= 40 && p.rem % 2 === 0)) s.coAtt++;
+      const r = x01(p, d); s.pDarts++;
+      if (r === 'out') { s.coHit++; s.pPts += before; legWon(s, 0); return }
+      if (r === 'bust' || p.k % 3 === 0) { s.pPts += r === 'bust' ? 0 : before - p.rem; s.botLast = null; botVisit(s) }
+    },
+    view(s) {
+      const h = coHint(s.p.rem, s.p.k), bl = s.botLast;
+      return { t: s.p.rem, sub: `Leg ${s.leg + 1} · Best of ${s.c.legs * 2 - 1} · Bot Ø ${s.c.avg}` + (h.txt ? ' · ' + h.txt : ''),
+        stats: [['Legs', s.legs[0] + ' : ' + s.legs[1]], ['Dein Ø', s.pDarts ? (s.pPts / s.pDarts * 3).toFixed(1) : '–'], ['Bot Rest', s.b.rem]], hl: h.hl,
+        note: bl ? 'Bot: ' + bl.map(nm).join(' · ') + ' = ' + bl.reduce((a, d) => a + val(d), 0) + (s.b.rem === s.b.vs && bl.length && s.lastLeg !== 1 ? ' (überworfen)' : '') : '' };
+    },
+    res(s) { const won = s.legs[0] > s.legs[1], avg = s.pDarts ? +(s.pPts / s.pDarts * 3).toFixed(2) : 0; return { v: avg, won, txt: (won ? 'Sieg ' : 'Niederlage ') + s.legs[0] + ':' + s.legs[1] + ' · Ø ' + avg.toFixed(1) + ' · Bot Ø ' + s.c.avg } }
+  };
+
   /* Einstufungstest */
   const TEST = [['sco', { visits: 5 }], ['tre', { num: 20, darts: 9 }], ['dbl', { list: [20, 16, 8, 10, 18, 12] }], ['co', { list: [40, 32, 36], attempts: 3, darts: 6 }]];
   const lvOf = (x, th) => 1 + th.filter(t => x >= t).length;
@@ -197,6 +256,7 @@ window.DT = window.DT || {};
   const prep = c => {
     c = JSON.parse(JSON.stringify(c));
     if (c.rand === 'dbl' && !c.list) c.list = Array.from({ length: c.count }, () => { const r = 1 + Math.floor(Math.random() * 21); return r > 20 ? 25 : r });
+    if (c.rand === 'seed' && !c.seed) c.seed = 1 + Math.floor(Math.random() * 2e9);
     if (c.rand === 'co' && !c.list) { const L = []; while (L.length < c.attempts) { const v = c.min + Math.floor(Math.random() * (c.max - c.min + 1)); if (!BOGEY.includes(v)) L.push(v) } c.list = L }
     return c;
   };
@@ -206,5 +266,5 @@ window.DT = window.DT || {};
     return G0.goals ? G0.goals[i] : null;
   };
 
-  Object.assign(DT, { G, ORDER, val, nm, pct, SK, route, prep, goalFor, CATS: { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout', test: 'Test' } });
+  Object.assign(DT, { segmentAt, aimPoint, G, ORDER, val, nm, pct, SK, route, prep, goalFor, CATS: { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout', test: 'Test' } });
 })();
