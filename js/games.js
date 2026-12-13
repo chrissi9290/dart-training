@@ -1,0 +1,210 @@
+/* dart-Training – Spiele-Engine */
+window.DT = window.DT || {};
+(() => {
+  const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+  const val = d => d.n * d.m;
+  const nm = d => !d || d.n === 0 ? 'Miss' : d.n === 25 ? (d.m === 2 ? 'Bull' : '25') : (['', '', 'D', 'T'][d.m] + d.n);
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const SK = { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout' };
+
+  /* Checkout-Wege */
+  const ALL = []; for (let n = 20; n >= 1; n--) ALL.push({ n, m: 3 }); for (let n = 20; n >= 1; n--) ALL.push({ n, m: 1 }); ALL.push({ n: 25, m: 1 }, { n: 25, m: 2 });
+  const DBL = [20, 16, 18, 10, 8, 12, 14, 6, 4, 2, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1].map(n => ({ n, m: 2 })).concat({ n: 25, m: 2 });
+  const memo = {};
+  const find = (r, k) => {
+    const key = r + '_' + k; if (key in memo) return memo[key];
+    let res = null;
+    if (k === 1) { const f = DBL.find(d => val(d) === r); res = f ? [f] : null }
+    else for (const s of ALL) { const v = val(s); if (v < r - 1) { const x = find(r - v, k - 1); if (x) { res = [s, ...x]; break } } }
+    return memo[key] = res;
+  };
+  const route = (r, left) => { if (r > 170 || r < 2) return null; for (let k = 1; k <= Math.max(1, Math.min(3, left)); k++) { const x = find(r, k); if (x) return x } return null };
+  const BOGEY = [169, 168, 166, 165, 163, 162, 159];
+
+  /* x01-Wurf mit Bust und Double-Out */
+  const x01 = (s, d) => {
+    if (s.k % 3 === 0) s.vs = s.rem; s.k++;
+    const nr = s.rem - val(d);
+    if (nr < 0 || nr === 1 || (nr === 0 && d.m !== 2)) { s.rem = s.vs; s.k = Math.ceil(s.k / 3) * 3; return 'bust' }
+    s.rem = nr; return nr === 0 ? 'out' : 'ok';
+  };
+  const coHint = (rem, k) => { const r = route(rem, 3 - k % 3); return { r, hl: r ? { n: r[0].n, m: r[0].m } : { n: 20, m: 3 }, txt: r ? 'Weg: ' + r.map(nm).join(' – ') : '' } };
+
+  const G = {};
+
+  G.sco = {
+    name: 'Scoring', cat: 'sc', sk: 'sc', desc: 'Aufnahmen auf die 20 werfen und den 3-Dart-Schnitt hochtreiben.',
+    presets: [{ l: '10 Aufnahmen', c: { visits: 10 } }, { l: '99 Darts', c: { visits: 33 } }],
+    goals: [35, 45, 58, 70, 85],
+    init: c => ({ c, k: 0, tot: 0, cur: 0, vis: [], done: 0 }),
+    apply(s, d) { const v = val(d); s.k++; s.tot += v; s.cur += v; if (s.k % 3 === 0) { s.vis.push(s.cur); s.cur = 0; if (s.vis.length >= s.c.visits) s.done = 1 } },
+    view: s => ({ t: s.k % 3 === 0 && s.vis.length ? s.vis.at(-1) : s.cur, sub: s.c.visits + ' Aufnahmen auf T20', stats: [['Ø', s.k ? (s.tot / s.k * 3).toFixed(1) : '–'], ['100+', s.vis.filter(v => v >= 100).length], ['Aufnahme', Math.min(s.vis.length + 1, s.c.visits) + '/' + s.c.visits]], hl: { n: 20, m: 3 } }),
+    res: s => ({ v: +(s.tot / s.k * 3).toFixed(1), txt: 'Ø ' + (s.tot / s.k * 3).toFixed(1) + ' · ' + s.vis.filter(v => v >= 100).length + '× 100+' })
+  };
+
+  G.x01 = {
+    name: '501 Solo', cat: 'sc', sk: 'sc', desc: 'Ein Leg Double-Out so schnell wie möglich. Zählt die Darts.',
+    presets: [{ l: '501', c: { start: 501 } }, { l: '301', c: { start: 301 } }],
+    goals: [45, 33, 26, 21, 18], low: 1,
+    init: c => ({ c, rem: c.start, vs: c.start, k: 0, last: 0, cur: 0, done: 0 }),
+    apply(s, d) { const before = s.k % 3 === 0 ? s.rem : s.vs; const r = x01(s, d); if (s.k % 3 === 0 || r === 'out') s.last = before - s.rem; if (r === 'out') s.done = 1 },
+    view(s) { const h = s.rem <= 170 ? coHint(s.rem, s.k) : { hl: { n: 20, m: 3 }, txt: '' }; return { t: s.rem, sub: s.c.start + ' Double-Out' + (h.txt ? ' · ' + h.txt : ''), stats: [['Darts', s.k], ['Ø', s.k ? ((s.c.start - s.rem) / s.k * 3).toFixed(1) : '–'], ['Letzte', s.last]], hl: h.hl } },
+    res: s => ({ v: s.k, low: 1, txt: s.k + ' Darts · Ø ' + (s.c.start / s.k * 3).toFixed(1) })
+  };
+
+  G.tre = {
+    name: 'Treble-Training', cat: 'tr', sk: 'tr', desc: 'Eine feste Zahl, nur das Triple zählt.',
+    presets: [{ l: 'T20', c: { num: 20, darts: 30 } }, { l: 'T19', c: { num: 19, darts: 30 } }, { l: 'T18', c: { num: 18, darts: 30 } }],
+    goals: [5, 10, 16, 23, 30],
+    init: c => ({ c, k: 0, t3: 0, hit: 0, done: 0 }),
+    apply(s, d) { s.k++; if (d.n === s.c.num) { s.hit++; if (d.m === 3) s.t3++ } if (s.k >= s.c.darts) s.done = 1 },
+    view: s => ({ t: 'T' + s.c.num, sub: s.c.darts + ' Darts auf die ' + s.c.num, stats: [['Trebles', s.t3], ['Quote', pct(s.t3, s.k) + ' %'], ['Darts', s.k + '/' + s.c.darts]], hl: { n: s.c.num, m: 3 } }),
+    res: s => ({ v: pct(s.t3, s.k), txt: s.t3 + ' Trebles · ' + pct(s.t3, s.k) + ' %', hits: s.t3 })
+  };
+
+  G.treRot = {
+    name: 'Treble-Wechsel', cat: 'tr', sk: 'tr', desc: 'Jeder Dart auf ein anderes Triple: T20, T19, T18 im Wechsel.',
+    presets: [{ l: '30 Darts', c: { darts: 30 } }, { l: '60 Darts', c: { darts: 60 } }],
+    goals: [4, 8, 13, 19, 26],
+    init: c => ({ c, k: 0, t3: 0, done: 0 }),
+    apply(s, d) { const t = [20, 19, 18][s.k % 3]; s.k++; if (d.n === t && d.m === 3) s.t3++; if (s.k >= s.c.darts) s.done = 1 },
+    view(s) { const t = [20, 19, 18][s.k % 3]; return { t: 'T' + t, sub: 'T20 → T19 → T18', stats: [['Trebles', s.t3], ['Quote', pct(s.t3, s.k) + ' %'], ['Darts', s.k + '/' + s.c.darts]], hl: { n: t, m: 3 } } },
+    res: s => ({ v: pct(s.t3, s.k), txt: s.t3 + ' Trebles · ' + pct(s.t3, s.k) + ' %' })
+  };
+
+  G.atc = {
+    name: 'Around the Clock', cat: 'tr', sk: 'tr', desc: '1 bis 20, dann Bull. So wenige Darts wie möglich.',
+    presets: [{ l: 'Single', c: { mode: 'S' } }, { l: 'Doppel', c: { mode: 'D' } }, { l: 'Triple', c: { mode: 'T' } }],
+    goalsBy: { S: [75, 60, 50, 42, 36], D: [150, 110, 85, 70, 55], T: [170, 130, 100, 80, 65] }, low: 1,
+    init: c => ({ c, t: 1, k: 0, done: 0 }),
+    apply(s, d) { s.k++; const ok = s.t === 25 ? d.n === 25 : d.n === s.t && (s.c.mode === 'S' || d.m === (s.c.mode === 'D' ? 2 : 3)); if (ok) { if (s.t === 25) s.done = 1; else s.t = s.t === 20 ? 25 : s.t + 1 } },
+    view: s => ({ t: s.t === 25 ? 'Bull' : (s.c.mode === 'S' ? '' : s.c.mode) + s.t, sub: 'Modus: ' + { S: 'jedes Segment', D: 'nur Doppel', T: 'nur Triple' }[s.c.mode], stats: [['Darts', s.k], ['Feld', (s.t === 25 ? 21 : s.t) + '/21'], ['Ø pro Feld', (s.k / Math.max(1, (s.t === 25 ? 20 : s.t - 1) + s.done)).toFixed(1)]], hl: { n: s.t, m: s.t === 25 ? 0 : { S: 0, D: 2, T: 3 }[s.c.mode] } }),
+    res: s => ({ v: s.k, low: 1, txt: s.k + ' Darts' })
+  };
+
+  G.bull = {
+    name: 'Bull-Training', cat: 'tr', sk: 'tr', desc: 'Nur aufs Bull. 25 zählt 1 Punkt, Bullseye 2 Punkte.',
+    presets: [{ l: '30 Darts', c: { darts: 30 } }],
+    goals: [4, 7, 10, 14, 18],
+    init: c => ({ c, k: 0, b25: 0, b50: 0, done: 0 }),
+    apply(s, d) { s.k++; if (d.n === 25) d.m === 2 ? s.b50++ : s.b25++; if (s.k >= s.c.darts) s.done = 1 },
+    view: s => ({ t: 'Bull', sub: s.c.darts + ' Darts', stats: [['Punkte', s.b25 + 2 * s.b50], ['25 / 50', s.b25 + ' / ' + s.b50], ['Darts', s.k + '/' + s.c.darts]], hl: { n: 25, m: 0 } }),
+    res: s => ({ v: s.b25 + 2 * s.b50, txt: (s.b25 + 2 * s.b50) + ' Punkte · ' + s.b50 + '× Bullseye' })
+  };
+
+  G.shanghai = {
+    name: 'Shanghai', cat: 'tr', sk: 'tr', desc: 'Jede Runde eine Zahl. Single, Double und Triple in einer Runde = Shanghai.',
+    presets: [{ l: '1–7', c: { rounds: 7 } }, { l: '1–20', c: { rounds: 20 } }],
+    goalsBy: { 7: [40, 70, 100, 130, 160], 20: [150, 250, 350, 450, 550] },
+    init: c => ({ c, r: 1, k: 0, sc: 0, mk: 0, sh: 0, done: 0 }),
+    apply(s, d) { s.k++; if (d.n === s.r) { s.sc += val(d); s.mk |= 1 << d.m } if (s.k === 3) { if ((s.mk & 14) === 14) { s.sh = 1; s.done = 1; return } s.r++; s.k = 0; s.mk = 0; if (s.r > s.c.rounds) s.done = 1 } },
+    view: s => ({ t: Math.min(s.r, s.c.rounds), sub: 'Runde ' + Math.min(s.r, s.c.rounds) + ' von ' + s.c.rounds, stats: [['Punkte', s.sc], ['Runde', Math.min(s.r, s.c.rounds) + '/' + s.c.rounds], ['Dart', (s.k + 1) + '/3']], hl: { n: Math.min(s.r, s.c.rounds), m: 0 } }),
+    res: s => ({ v: s.sc, txt: s.sh ? 'SHANGHAI! ' + s.sc + ' Punkte' : s.sc + ' Punkte' })
+  };
+
+  const HALVE = [15, 16, 'D', 17, 18, 'T', 19, 20, 'B'];
+  G.halve = {
+    name: 'Halve-It', cat: 'tr', sk: 'tr', desc: '9 Runden mit wechselnden Zielen. Eine Runde ohne Treffer halbiert deine Punkte.',
+    presets: [{ l: 'Standard', c: {} }],
+    goals: [40, 80, 130, 180, 250],
+    init: c => ({ c, r: 0, k: 0, sc: 40, rp: 0, done: 0 }),
+    apply(s, d) { const t = HALVE[s.r]; s.k++; const ok = t === 'D' ? d.m === 2 && d.n > 0 : t === 'T' ? d.m === 3 : t === 'B' ? d.n === 25 : d.n === t; if (ok) s.rp += val(d); if (s.k === 3) { s.sc = s.rp ? s.sc + s.rp : Math.floor(s.sc / 2); s.rp = 0; s.k = 0; s.r++; if (s.r >= HALVE.length) s.done = 1 } },
+    view(s) { const t = HALVE[Math.min(s.r, 8)]; return { t: t === 'D' ? 'Doppel' : t === 'T' ? 'Triple' : t === 'B' ? 'Bull' : t, sub: 'Runde ' + (Math.min(s.r, 8) + 1) + '/9 · ' + (t === 'D' ? 'jedes Doppel' : t === 'T' ? 'jedes Triple' : 'Segment zählt'), stats: [['Punkte', s.sc], ['Diese Runde', s.rp], ['Dart', (s.k + 1) + '/3']], hl: typeof t === 'number' ? { n: t, m: 0 } : t === 'B' ? { n: 25, m: 0 } : null } },
+    res: s => ({ v: s.sc, txt: s.sc + ' Punkte' })
+  };
+
+  G.bob = {
+    name: "Bob's 27", cat: 'db', sk: 'db', desc: 'Je 3 Darts auf D1 bis D20 und Bull. Treffer bringen Punkte, Fehlrunden kosten.',
+    presets: [{ l: 'Einfach', c: { easy: true } }, { l: 'Normal', c: { easy: false } }],
+    goals: [0, 60, 150, 300, 500],
+    init: c => ({ c, sc: 27, r: 1, k: 0, h: 0, rh: 0, done: 0 }),
+    apply(s, d) { const t = s.r > 20 ? 25 : s.r, v = t === 25 ? 50 : 2 * t; s.k++; if (d.m === 2 && d.n === t) { s.sc += v; s.h++; s.rh++ } if (s.k === 3) { if (!s.rh) s.sc -= v; s.k = 0; s.rh = 0; s.r++; if (s.r > 21 || (s.sc <= 0 && !s.c.easy)) s.done = 1 } },
+    view: s => ({ t: s.r > 20 ? 'Bull' : 'D' + s.r, sub: s.c.easy ? 'Einfache Variante – kein Ausscheiden' : 'Bei 0 Punkten ist Schluss', stats: [['Punkte', s.sc], ['Runde', Math.min(s.r, 21) + '/21'], ['Treffer', s.h]], hl: { n: s.r > 20 ? 25 : s.r, m: 2 } }),
+    res: s => ({ v: s.sc, txt: s.sc + ' Punkte · ' + s.h + ' Treffer' })
+  };
+
+  G.dbl = {
+    name: 'Doppel-Rundlauf', cat: 'db', sk: 'db', desc: 'Zufällige Doppel, bis zu 3 Darts pro Feld.',
+    presets: [{ l: '10 Doppel', c: { count: 10, rand: 'dbl' } }, { l: '20 Doppel', c: { count: 20, rand: 'dbl' } }],
+    goals: [8, 15, 25, 35, 45],
+    init: c => ({ c, i: 0, k: 0, h: 0, n: 0, done: 0 }),
+    apply(s, d) { const t = s.c.list[s.i]; s.k++; s.n++; const hit = d.m === 2 && d.n === t; if (hit) s.h++; if (hit || s.k === 3) { s.i++; s.k = 0; if (s.i >= s.c.list.length) s.done = 1 } },
+    view(s) { const t = s.c.list[Math.min(s.i, s.c.list.length - 1)]; return { t: t === 25 ? 'Bull' : 'D' + t, sub: s.c.list.length + ' Doppel · max. 3 Darts pro Feld', stats: [['Treffer', s.h], ['Quote', pct(s.h, s.n) + ' %'], ['Feld', Math.min(s.i + 1, s.c.list.length) + '/' + s.c.list.length]], hl: { n: t, m: 2 } } },
+    res: s => ({ v: pct(s.h, s.n), txt: s.h + ' Treffer · ' + pct(s.h, s.n) + ' % pro Dart' })
+  };
+
+  G.dblOne = {
+    name: 'Lieblingsdoppel', cat: 'db', sk: 'db', desc: '30 Darts auf ein Doppel – baue dein Sicherheitsdoppel auf.',
+    presets: [{ l: 'D20', c: { num: 20, darts: 30 } }, { l: 'D16', c: { num: 16, darts: 30 } }, { l: 'D8', c: { num: 8, darts: 30 } }],
+    goals: [8, 14, 22, 30, 40],
+    init: c => ({ c, k: 0, h: 0, done: 0 }),
+    apply(s, d) { s.k++; if (d.n === s.c.num && d.m === 2) s.h++; if (s.k >= s.c.darts) s.done = 1 },
+    view: s => ({ t: 'D' + s.c.num, sub: s.c.darts + ' Darts auf D' + s.c.num, stats: [['Treffer', s.h], ['Quote', pct(s.h, s.k) + ' %'], ['Darts', s.k + '/' + s.c.darts]], hl: { n: s.c.num, m: 2 } }),
+    res: s => ({ v: pct(s.h, s.k), txt: s.h + ' Treffer · ' + pct(s.h, s.k) + ' %' })
+  };
+
+  G.co = {
+    name: 'Checkout 121', cat: 'co', sk: 'co', desc: 'Restwert mit Double-Out checken. Geschafft = +1, nicht geschafft = −1.',
+    presets: [{ l: 'ab 61', c: { start: 61, attempts: 10, darts: 9 } }, { l: 'ab 81', c: { start: 81, attempts: 10, darts: 9 } }, { l: 'ab 121', c: { start: 121, attempts: 10, darts: 9 } }],
+    goals: [2, 3, 4, 5, 6],
+    init(c) { const t = c.list ? c.list[0] : c.start; return { c, tgt: t, rem: t, vs: t, k: 0, a: 0, ok: 0, best: 0, done: 0 } },
+    apply(s, d) {
+      const r = x01(s, d), fin = r === 'out';
+      if (fin || s.k >= s.c.darts) {
+        s.a++; if (fin) { s.ok++; s.best = Math.max(s.best, s.tgt) }
+        const c = s.c; s.tgt = c.list ? c.list[s.a] : fin ? s.tgt + 1 : Math.max(c.start, s.tgt - 1);
+        s.rem = s.vs = s.tgt; s.k = 0; if (s.a >= c.attempts) s.done = 1;
+      }
+    },
+    view(s) { const h = coHint(s.rem, s.k); return { t: s.rem, sub: 'Ziel ' + s.tgt + ' · ' + s.c.darts + ' Darts' + (h.txt ? ' · ' + h.txt : ''), stats: [['Versuch', Math.min(s.a + 1, s.c.attempts) + '/' + s.c.attempts], ['Darts übrig', s.c.darts - s.k], ['Gecheckt', s.ok]], hl: h.hl } },
+    res: s => ({ v: s.ok, txt: s.ok + '/' + s.c.attempts + ' gecheckt' + (s.best ? ' · höchstes ' + s.best : '') })
+  };
+
+  G.coRnd = Object.assign({}, G.co, {
+    name: 'Zufalls-Checkouts', desc: 'Zufällige Restwerte aus einem Bereich, Double-Out.',
+    presets: [{ l: '41–80', c: { min: 41, max: 80, attempts: 10, darts: 9, rand: 'co' } }, { l: '61–100', c: { min: 61, max: 100, attempts: 10, darts: 9, rand: 'co' } }, { l: '101–170', c: { min: 101, max: 170, attempts: 10, darts: 9, rand: 'co' } }]
+  });
+
+  G.catch40 = {
+    name: 'Catch 40', cat: 'co', sk: 'co', desc: 'Checkouts ab 61 aufwärts, je 6 Darts. 2 Darts = 3 Punkte, 3 Darts = 2, 4–6 Darts = 1.',
+    presets: [{ l: '61–70', c: { count: 10 } }, { l: '61–100', c: { count: 40 } }],
+    goals: [3, 6, 10, 14, 18],
+    init: c => ({ c, i: 0, rem: 61, vs: 61, k: 0, pts: 0, outs: 0, done: 0 }),
+    apply(s, d) {
+      const r = x01(s, d), fin = r === 'out';
+      if (fin || s.k >= 6) { if (fin) { s.outs++; s.pts += s.k <= 2 ? 3 : s.k === 3 ? 2 : 1 } s.i++; s.rem = s.vs = 61 + s.i; s.k = 0; if (s.i >= s.c.count) s.done = 1 }
+    },
+    view(s) { const h = coHint(s.rem, s.k); return { t: s.rem, sub: 'Ziel ' + (61 + s.i) + ' · 6 Darts' + (h.txt ? ' · ' + h.txt : ''), stats: [['Punkte', s.pts], ['Darts übrig', 6 - s.k], ['Feld', Math.min(s.i + 1, s.c.count) + '/' + s.c.count]], hl: h.hl } },
+    res: s => ({ v: s.pts, txt: s.pts + ' Punkte · ' + s.outs + ' Checks' })
+  };
+
+  /* Einstufungstest */
+  const TEST = [['sco', { visits: 5 }], ['tre', { num: 20, darts: 9 }], ['dbl', { list: [20, 16, 8, 10, 18, 12] }], ['co', { list: [40, 32, 36], attempts: 3, darts: 6 }]];
+  const lvOf = (x, th) => 1 + th.filter(t => x >= t).length;
+  G.test = {
+    name: 'Einstufungstest', cat: 'test', desc: 'Vier kurze Teile, rund 50 Darts. Danach stellt der Coach alles auf dich ein.',
+    presets: [{ l: 'Starten', c: {} }],
+    init: c => ({ c, p: 0, s: G[TEST[0][0]].init(TEST[0][1]), r: [], done: 0 }),
+    apply(s, d) { const g = G[TEST[s.p][0]]; g.apply(s.s, d); if (s.s.done) { s.r.push(g.res(s.s)); s.p++; if (s.p >= TEST.length) s.done = 1; else s.s = G[TEST[s.p][0]].init(TEST[s.p][1]) } },
+    view(s) { const p = Math.min(s.p, 3), g = G[TEST[p][0]], v = g.view(s.s); v.sub = 'Teil ' + (p + 1) + '/4 · ' + g.name + ' – ' + v.sub; return v },
+    res(s) {
+      const r = s.r, lv = { sc: lvOf(r[0].v, [30, 42, 55, 70]), tr: lvOf(r[1].hits, [1, 2, 3, 5]), db: lvOf(r[2].v, [8, 15, 25, 35]), co: [1, 3, 4, 5][r[3].v] };
+      return { v: r[0].v, txt: 'Ø ' + r[0].v + ' · ' + r[1].hits + '/9 T20 · ' + r[2].v + ' % Doppel · ' + r[3].v + '/3 Checks', lv };
+    }
+  };
+
+  /* Zufallslisten erzeugen */
+  const prep = c => {
+    c = JSON.parse(JSON.stringify(c));
+    if (c.rand === 'dbl' && !c.list) c.list = Array.from({ length: c.count }, () => { const r = 1 + Math.floor(Math.random() * 21); return r > 20 ? 25 : r });
+    if (c.rand === 'co' && !c.list) { const L = []; while (L.length < c.attempts) { const v = c.min + Math.floor(Math.random() * (c.max - c.min + 1)); if (!BOGEY.includes(v)) L.push(v) } c.list = L }
+    return c;
+  };
+  const goalFor = (g, c, lvl) => {
+    const G0 = G[g]; if (!G0) return null; const i = Math.max(1, Math.min(5, lvl || 2)) - 1;
+    if (G0.goalsBy) { const key = g === 'atc' ? c.mode : c.rounds; return G0.goalsBy[key] ? G0.goalsBy[key][i] : null }
+    return G0.goals ? G0.goals[i] : null;
+  };
+
+  Object.assign(DT, { G, ORDER, val, nm, pct, SK, route, prep, goalFor, CATS: { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout', test: 'Test' } });
+})();

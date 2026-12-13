@@ -4,369 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>dart-Training</title>
-<meta name="claude:search" content="Dart-Trainingsseite mit Einstufungstest, persönlichem Trainingsplan und Statistik. Man wirft auf ein gezeichnetes Dartboard oder ein Tastenfeld, oder lässt die Würfe über ein Browser-Skript von Autodarts übernehmen. Spiele: Around the Clock, Bob's 27, Checkout-Training, Scoring, Treble-Training und Doppel-Rundlauf. Modernes, dunkles Design mit leuchtendem Board, Glas-Karten und runden Knöpfen.">
+<meta name="claude:search" content="Dart-Trainingscenter mit Startseite, Anmeldung, Dashboard, über 15 Trainingsspielen, Einstufungstest und einem Coach, der täglich einen Trainingsplan erstellt, wöchentlich auswertet und während des Trainings Tipps zum Wurfbild gibt. Würfe kommen per Klick aufs Board, Tastenfeld oder direkt vom Autodarts Board-Manager über die IP-Adresse. Modernes dunkles Design mit leuchtendem Dartboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f5f2,#08090a);--bg2:light-dark(#e9ece6,#0f1213);--ink:light-dark(#101312,#eef2ee);--card:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.045));--line:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.09));--mut:light-dark(#5c635f,#98a29c);--red:#ff3b4a;--grn:light-dark(#0aa35a,#21d07a);--acc:#3d7bff;--sh:light-dark(0 10px 30px rgba(20,30,25,.08),0 10px 40px rgba(0,0,0,.45))}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(1200px 700px at 20% -10%,light-dark(rgba(10,163,90,.10),rgba(33,208,122,.10)),transparent 60%),radial-gradient(900px 600px at 100% 0%,rgba(255,59,74,.10),transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2,h3,.big{font-family:Sora,Inter,sans-serif;font-weight:700;line-height:1.05;margin:0;letter-spacing:-.02em}
-h2{font-size:clamp(26px,4vw,40px);margin-bottom:14px}
-button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:999px;min-height:46px;padding:0 22px;transition:transform .12s,background .2s,box-shadow .2s}
-button:active{transform:scale(.97)}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.btn{background:linear-gradient(180deg,#ff5260,#e3202f);color:#fff;font-weight:600;box-shadow:0 6px 20px rgba(255,59,74,.35)}
-.btn:hover{box-shadow:0 8px 28px rgba(255,59,74,.5)}
-.btn2{background:var(--card);border:1px solid var(--line);font-weight:500}
-.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
-pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<style>
-header{position:sticky;top:0;z-index:5;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);background:light-dark(rgba(244,245,242,.75),rgba(8,9,10,.7));border-bottom:1px solid var(--line)}
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:12px}
-header h1{font-size:24px;margin-right:auto;display:flex;align-items:center}
-@media(max-width:600px){header{position:static}header .wrap{gap:8px}nav a{padding:8px 12px}}
-header h1::before{content:"";width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#ff3b4a 0 18%,#0b0b0b 19% 34%,#21d07a 35% 46%,#0b0b0b 47% 62%,#ff3b4a 63% 74%,#0b0b0b 75%);box-shadow:0 0 0 2px var(--line);margin-right:10px}
-header h1 span{color:var(--red)}
-nav{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px}
-nav a{color:var(--ink);text-decoration:none;padding:9px 16px;border-radius:999px;font-weight:500;font-size:15px}
-nav a[aria-current]{background:var(--ink);color:var(--bg)}
-.pill{font-size:13px;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;gap:8px;color:var(--mut)}
-.pill i{width:9px;height:9px;border-radius:50%;background:#8a8f8c}.pill.on{color:var(--ink)}.pill.on i{background:#21d07a;box-shadow:0 0 10px #21d07a}
-</style>
 <header><div class="wrap">
-<h1>dart<span>-</span>Training</h1>
-<nav><a href="#training">Training</a><a href="#plan">Plan</a><a href="#statistik">Statistik</a></nav>
-<div class="pill" id="adStat"><i></i><span>Autodarts: nicht verbunden</span></div>
+  <a class="logo" href="#start">dart<span>-</span>Training</a>
+  <nav id="nav"></nav>
+  <a class="pill" id="adPill" href="#einstellungen" title="Autodarts-Verbindung"><i></i><b>Autodarts</b><em id="adTxt" style="font-style:normal">aus</em></a>
 </div></header>
 
-<style>
-.view{display:none}.view.on{display:block;animation:fade .35s ease}
-@keyframes fade{from{opacity:0;transform:translateY(6px)}}
-#v-training .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:32px;padding-block:28px;align-items:center}
-@media(max-width:820px){#v-training .wrap{grid-template-columns:minmax(0,1fr);gap:20px}#board{max-width:380px}}
-.bwrap{position:relative}
-.bwrap::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,rgba(33,208,122,.25),rgba(255,59,74,.12) 55%,transparent 72%);filter:blur(30px)}
-#board{position:relative;width:100%;display:block;margin:0 auto;filter:drop-shadow(0 24px 50px rgba(0,0,0,.45))}
-#board path,#board circle{stroke:#c9c9c9;stroke-width:.5;cursor:pointer;transition:filter .15s}
-#board path:hover{filter:brightness(1.25)}
-#board text{fill:#eef2ee;font:600 15px Sora,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#board .hl{fill:var(--acc);animation:pulse 1.2s ease-in-out infinite;filter:drop-shadow(0 0 6px #3d7bff)}
-@keyframes pulse{50%{opacity:.55}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:24px;box-shadow:var(--sh);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.gname{font-size:13px;color:var(--mut);font-weight:600;display:inline-block;padding:4px 10px;border-radius:999px;background:var(--bg2)}
-.big{font-size:clamp(68px,11vw,112px);margin:10px 0 4px;background:linear-gradient(180deg,#ff6b76,#e3202f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mut);font-size:15px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0}
-.stats div{background:var(--bg2);border-radius:16px;padding:10px 12px}
-.stats b{display:block;font:700 24px Sora,sans-serif;letter-spacing:-.02em}.stats span{font-size:13px;color:var(--mut)}
-.chips{display:flex;gap:8px;margin-bottom:14px;min-height:42px}
-.chips span{font:600 17px Sora,sans-serif;padding:8px 14px;border-radius:12px;background:var(--bg2);min-width:62px;text-align:center;animation:fade .25s ease}
-.mult{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;background:var(--bg2);padding:4px;border-radius:999px}
-.mult button{background:transparent;font-weight:600;min-height:42px}
-.mult button[aria-pressed=true]{background:var(--grn);color:#fff;box-shadow:0 4px 14px rgba(33,208,122,.35)}
-.keys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.keys button{background:var(--bg2);font:600 18px Sora,sans-serif;padding:0;border-radius:14px}
-.keys button:hover{background:light-dark(#dde2da,#1b2020)}
-.keys button:active{background:var(--grn);color:#fff}
-.keys .w2{grid-column:span 2}.keys .miss{color:var(--red)}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.intro h2{margin-top:12px}.intro p{margin:8px 0 0;color:var(--mut)}
-.intro ol{padding:0;margin:16px 0;list-style:none;counter-reset:s;display:grid;gap:8px}
-.intro li{counter-increment:s;background:var(--bg2);border-radius:14px;padding:10px 14px 10px 48px;position:relative}
-.intro li::before{content:counter(s);position:absolute;left:12px;top:50%;translate:0 -50%;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff;font:700 13px/26px Sora,sans-serif;text-align:center}
-.msg{background:linear-gradient(90deg,rgba(33,208,122,.18),transparent);border:1px solid rgba(33,208,122,.35);border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:500}
-</style>
-<section class="view" id="v-training"><div class="wrap">
-<div class="bwrap"><svg id="board" viewBox="-200 -200 400 400" role="img" aria-label="Dartboard – zum Werfen auf ein Feld tippen"></svg></div>
-<div class="panel" id="panel"></div>
+<main>
+<!-- Startseite -->
+<section class="view" id="v-start">
+  <div class="wrap hero">
+    <div>
+      <span class="tag">Trainingscenter für Steeldart</span>
+      <h1 style="margin-top:14px">Trainiere wie ein Profi – mit deinem <em>persönlichen Coach</em></h1>
+      <p>Einstufungstest, Tagesplan, Wochenbericht und Tipps zu deinem Wurfbild – direkt während du wirfst. Deine Darts kommen automatisch von Autodarts oder per Klick aufs Board.</p>
+      <div class="row"><a class="btn" href="#login" id="heroCta">Kostenlos starten</a><a class="btn2" href="#features">Mehr erfahren</a></div>
+    </div>
+    <div class="bwrap"><svg class="board" id="heroBoard" viewBox="-200 -200 400 400" aria-hidden="true"></svg></div>
+  </div>
+  <div class="wrap sec feat" id="features">
+    <h2>Alles für dein Training</h2>
+    <div class="grid g3" id="featGrid"></div>
+  </div>
+  <div class="wrap sec">
+    <h2>So funktioniert's</h2>
+    <div class="grid g3 steps">
+      <div class="card"><h3>Anmelden & testen</h3><p>Der Einstufungstest misst in rund 50 Darts Scoring, Treffsicherheit, Doppel und Checkout.</p></div>
+      <div class="card"><h3>Täglich trainieren</h3><p>Der Coach baut jeden Tag einen Plan aus fünf Übungen – mit Zielen, die zu deinem Stand passen.</p></div>
+      <div class="card"><h3>Besser werden</h3><p>Erreichst du Ziele, wird es schwerer. Jede Woche gibt's einen Bericht mit konkreten Verbesserungen.</p></div>
+    </div>
+  </div>
+  <div class="wrap sec">
+    <h2>Die Trainings</h2>
+    <div class="glist" id="gameList"></div>
+  </div>
+  <div class="wrap sec">
+    <div class="band"><h2 style="margin:0">Bereit für die nächste Session?</h2><p>Board-Manager verbinden, Plan öffnen, werfen. Der Coach erledigt den Rest.</p><a class="btn" href="#login" id="bandCta">Jetzt loslegen</a></div>
+  </div>
+</section>
+
+<!-- Anmeldung -->
+<section class="view" id="v-login"><div class="wrap auth">
+  <div>
+    <h2>Willkommen am Oche</h2>
+    <p class="mut" style="font-size:18px;max-width:46ch">Melde dich an, damit Coach, Plan und Statistik dich wiedererkennen.</p>
+    <svg class="board" id="loginBoard" viewBox="-200 -200 400 400" aria-hidden="true" style="max-width:280px;margin-top:24px"></svg>
+  </div>
+  <div class="card" id="authBox"></div>
 </div></section>
 
-<style>
-#v-plan .wrap,#v-statistik .wrap{padding-block:32px}
-.lvls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:32px}
-.lv{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--sh)}
-.lv b{font:700 20px Sora,sans-serif}.lv small{color:var(--mut);float:right;margin-top:4px}
-.bar{height:8px;border-radius:99px;background:var(--bg2);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0aa35a,#21d07a)}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh);transition:transform .2s,border-color .2s}
-.card:hover{transform:translateY(-3px);border-color:light-dark(rgba(0,0,0,.18),rgba(255,255,255,.2))}
-.card h3{font-size:21px}.card p{margin:0;color:var(--mut);font-size:15px}
-.card .goal{font-weight:600;color:var(--ink)}
-.card button{margin-top:auto;align-self:flex-start}
-.tag{align-self:flex-start;background:rgba(255,59,74,.14);color:var(--red);font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
-.cta{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b3d24,#0a0f0c 70%);color:#eef2ee;border-radius:28px;padding:28px;margin-bottom:32px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;box-shadow:var(--sh)}
-.cta::after{content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#ff3b4a 0 10%,transparent 11% 25%,#21d07a 26% 30%,transparent 31% 50%,rgba(255,255,255,.08) 51% 53%,transparent 54%);opacity:.6}
-.cta div{flex:1 1 320px;position:relative;z-index:1}.cta p{margin:6px 0 0;opacity:.8}.cta button{position:relative;z-index:1}
-details{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:32px;box-shadow:var(--sh)}
-summary{font:700 22px Sora,sans-serif;cursor:pointer;letter-spacing:-.02em}
-details ol{padding-left:20px}details li{margin:6px 0}
-input[type=text]{font:16px Inter,sans-serif;width:100%;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);margin-top:6px}
-pre{background:#06110b;color:#c9f5dc;border-radius:16px;padding:14px;font-size:13px;max-height:320px}
-</style>
-<section class="view" id="v-plan"><div class="wrap">
-<div class="cta" id="cta"></div>
-<div id="lvls"></div>
-<h2 id="planH">Dein Trainingsplan</h2>
-<div class="cards" id="plan"></div>
-<h2 style="margin-top:32px">Freies Training</h2>
-<div class="cards" id="free"></div>
-<details id="ad">
-<summary>Autodarts verbinden</summary>
-<p>Die Würfe kommen über dein Autodarts-Konto auf <b>play.autodarts.io</b>. Ein kleines Browser-Skript liest dort die erkannten Darts mit und schickt sie an diese Seite.</p>
-<ol>
-<li>Installiere in Chrome oder Firefox die Erweiterung <b>Tampermonkey</b>.</li>
-<li>Trage unten die Adresse ein, unter der diese Seite läuft (z. B. deine GitHub-Pages-Adresse), und kopiere das Skript.</li>
-<li>In Tampermonkey: „Neues Skript“, alles ersetzen, speichern.</li>
-<li>Öffne play.autodarts.io, melde dich an und starte dein Board. Unten rechts erscheint der Knopf <b>Training öffnen</b> – damit öffnest du diese Seite. Der Status oben springt auf „verbunden“.</li>
-<li>Starte hier ein Training und wirf – die Darts werden automatisch eingetragen. Das Tastenfeld bleibt zum Korrigieren.</li>
-</ol>
-<label for="url">Adresse dieser Seite</label>
-<input type="text" id="url" spellcheck="false">
-<div class="row"><button class="btn" id="copy">Skript kopieren</button><span id="copied" class="sub" style="align-self:center"></span></div>
-<pre id="us"></pre>
-</details>
-</div></section>
+<!-- Dashboard -->
+<section class="view" id="v-dashboard"><div class="wrap sec" id="dash"></div></section>
 
-<style>
-.gstat{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--sh)}
-.gstat h3{font-size:21px;margin-bottom:10px}.gstat h3 small{font:14px Inter,sans-serif;color:var(--mut);margin-left:8px;letter-spacing:0}
-.hrow{display:grid;grid-template-columns:5.5em minmax(0,1fr) 4em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
-.hrow .bar{margin:0;height:12px}.hrow span:last-child{text-align:right;font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500;font-size:13px}
-</style>
-<section class="view" id="v-statistik"><div class="wrap">
-<h2>Statistik</h2>
-<div id="st"></div>
-<div class="row"><button class="btn2" id="reset">Alle Daten löschen</button></div>
-</div></section>
+<!-- Training -->
+<section class="view" id="v-training">
+  <div class="wrap sec" id="lib"></div>
+  <div class="wrap game" id="game" hidden>
+    <div class="bwrap"><svg class="board play" id="board" viewBox="-200 -200 400 400" role="img" aria-label="Dartboard – zum Werfen auf ein Feld tippen"></svg></div>
+    <div class="panel" id="panel"></div>
+  </div>
+</section>
 
-<script>
-{
-const $=s=>document.querySelector(s);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-const SK={sc:'Scoring',tr:'Treble',db:'Doppel',co:'Checkout'};
-let P=null;try{P=JSON.parse(localStorage.getItem('dt-v1'))}catch(e){}
-if(!P||typeof P!=='object')P={lv:null,hist:[],streak:{}};
-P.hist=P.hist||[];P.streak=P.streak||{};
-const save=()=>{try{localStorage.setItem('dt-v1',JSON.stringify(P))}catch(e){}};
-const lvOf=(x,th)=>1+th.filter(t=>x>=t).length;
-const L=()=>P.lv||{sc:2,tr:2,db:2,co:2};
-const pct=(a,b)=>b?Math.round(a/b*100):0;
-const val=d=>d.n*d.m;
-const nm=d=>d.n===0?'Miss':d.n===25?(d.m===2?'Bull':'25'):(['','','D','T'][d.m]+d.n);
+<!-- Coach -->
+<section class="view" id="v-coach"><div class="wrap sec" id="coach"></div></section>
 
-/* Checkout-Weg */
-const ALL=[];for(let n=20;n>=1;n--)ALL.push({n,m:3});for(let n=20;n>=1;n--)ALL.push({n,m:1});ALL.push({n:25,m:1},{n:25,m:2});
-const DBL=[20,16,18,10,8,12,14,6,4,2,19,17,15,13,11,9,7,5,3,1].map(n=>({n,m:2})).concat({n:25,m:2});
-const find=(r,k)=>{if(k===1){const f=DBL.find(d=>val(d)===r);return f?[f]:null}
- for(const s of ALL){const v=val(s);if(v<r-1){const x=find(r-v,k-1);if(x)return[s,...x]}}return null};
-const route=(r,left)=>{if(r>170||r<2)return null;for(let k=1;k<=left;k++){const x=find(r,k);if(x)return x}return null};
+<!-- Statistik -->
+<section class="view" id="v-statistik"><div class="wrap sec" id="stats"></div></section>
 
-/* Spiele */
-const G={
-atc:{name:'Around the Clock',sk:'sc',desc:'1 bis 20, dann Bull. Wer braucht die wenigsten Darts?',
- init:c=>({c,t:1,k:0,done:0}),
- apply(s,d){s.k++;const ok=s.t===25?d.n===25:d.n===s.t&&(s.c.mode==='S'||d.m===(s.c.mode==='D'?2:3));if(ok){if(s.t===25)s.done=1;else s.t=s.t===20?25:s.t+1}},
- view:s=>({t:s.t===25?'Bull':(s.c.mode==='S'?'':s.c.mode)+s.t,sub:'Modus: '+{S:'jedes Segment',D:'nur Doppel',T:'nur Triple'}[s.c.mode],stats:[['Darts',s.k],['Feld',(s.t===25?21:s.t)+'/21'],['Ø Darts/Feld',(s.k/Math.max(1,(s.t===25?21:s.t)-1+s.done)).toFixed(1)]],hl:{n:s.t,m:s.t===25?0:{S:0,D:2,T:3}[s.c.mode]}}),
- res:s=>({v:s.k,txt:s.k+' Darts',low:1})},
-bob:{name:"Bob's 27",sk:'db',desc:'Je 3 Darts auf D1 bis D20 und Bull. Treffer bringen Punkte, Fehlrunden kosten.',
- init:c=>({c,sc:27,r:1,k:0,h:0,rh:0,done:0}),
- apply(s,d){const t=s.r>20?25:s.r,v=t===25?50:2*t;s.k++;if(d.m===2&&d.n===t){s.sc+=v;s.h++;s.rh++}
-  if(s.k===3){if(!s.rh)s.sc-=v;s.k=0;s.rh=0;s.r++;if(s.r>21||(s.sc<=0&&!s.c.easy))s.done=1}},
- view:s=>({t:s.r>20?'Bull':'D'+s.r,sub:s.c.easy?'Einfache Variante – kein Ausscheiden':'Bei 0 Punkten ist Schluss',stats:[['Punkte',s.sc],['Runde',Math.min(s.r,21)+'/21'],['Treffer',s.h]],hl:{n:s.r>20?25:s.r,m:2}}),
- res:s=>({v:s.sc,txt:s.sc+' Punkte'})},
-co:{name:'Checkout-Training',sk:'co',desc:'121-Spiel: Restwert mit Double-Out checken. Geschafft = +1, nicht geschafft = −1.',
- init(c){const t=c.list?c.list[0]:c.start;return{c,tgt:t,rem:t,vs:t,k:0,a:0,ok:0,best:0,done:0}},
- apply(s,d){if(s.k%3===0)s.vs=s.rem;s.k++;const nr=s.rem-val(d);let fin=0;
-  if(nr<0||nr===1||(nr===0&&d.m!==2)){s.rem=s.vs;s.k=Math.ceil(s.k/3)*3}else{s.rem=nr;fin=nr===0}
-  if(fin||s.k>=s.c.darts){s.a++;if(fin){s.ok++;s.best=Math.max(s.best,s.tgt)}
-   const c=s.c;s.tgt=c.list?c.list[s.a]:fin?s.tgt+1:Math.max(c.start,s.tgt-1);s.rem=s.vs=s.tgt;s.k=0;if(s.a>=c.attempts)s.done=1}},
- view(s){const left=s.c.darts-s.k,r=route(s.rem,Math.min(3-s.k%3,left));return{t:s.rem,sub:`Ziel ${s.tgt} · ${s.c.darts} Darts · Double-Out`+(r?' · Weg: '+r.map(nm).join(' – '):''),stats:[['Versuch',Math.min(s.a+1,s.c.attempts)+'/'+s.c.attempts],['Darts übrig',left],['Gecheckt',s.ok]],hl:r?{n:r[0].n,m:r[0].m}:{n:20,m:3}}},
- res:s=>({v:s.ok,txt:`${s.ok}/${s.c.attempts} gecheckt`+(s.best?` · höchstes ${s.best}`:'')})},
-sco:{name:'Scoring',sk:'sc',desc:'Aufnahmen werfen und den 3-Dart-Schnitt hochtreiben.',
- init:c=>({c,k:0,tot:0,cur:0,vis:[],done:0}),
- apply(s,d){const v=val(d);s.k++;s.tot+=v;s.cur+=v;if(s.k%3===0){s.vis.push(s.cur);s.cur=0;if(s.vis.length>=s.c.visits)s.done=1}},
- view:s=>({t:s.k%3===0&&s.vis.length?s.vis.at(-1):s.cur,sub:`${s.c.visits} Aufnahmen`+(s.c.goal?` · Ziel Ø ${s.c.goal}`:''),stats:[['Ø',s.k?(s.tot/s.k*3).toFixed(1):'–'],['100+',s.vis.filter(v=>v>=100).length],['Aufnahme',Math.min(s.vis.length+1,s.c.visits)+'/'+s.c.visits]],hl:{n:20,m:3}}),
- res:s=>({v:+(s.tot/s.k*3).toFixed(1),txt:'Ø '+(s.tot/s.k*3).toFixed(1)+` · ${s.vis.filter(v=>v>=100).length}× 100+`})},
-tre:{name:'Treble-Training',sk:'tr',desc:'Eine feste Zahl, nur das Triple zählt.',
- init:c=>({c,k:0,t3:0,hit:0,done:0}),
- apply(s,d){s.k++;if(d.n===s.c.num){s.hit++;if(d.m===3)s.t3++}if(s.k>=s.c.darts)s.done=1},
- view:s=>({t:'T'+s.c.num,sub:`${s.c.darts} Darts auf die ${s.c.num}`,stats:[['Trebles',s.t3],['Quote',pct(s.t3,s.k)+' %'],['Darts',s.k+'/'+s.c.darts]],hl:{n:s.c.num,m:3}}),
- res:s=>({v:pct(s.t3,s.k),txt:`${s.t3} Trebles · ${pct(s.t3,s.k)} %`,hits:s.t3})},
-dbl:{name:'Doppel-Rundlauf',sk:'db',desc:'Zufällige Doppel, bis zu 3 Darts pro Feld.',
- init:c=>({c,i:0,k:0,h:0,n:0,done:0}),
- apply(s,d){const t=s.c.list[s.i];s.k++;s.n++;const hit=d.m===2&&d.n===t;if(hit)s.h++;if(hit||s.k===3){s.i++;s.k=0;if(s.i>=s.c.list.length)s.done=1}},
- view(s){const t=s.c.list[Math.min(s.i,s.c.list.length-1)];return{t:t===25?'Bull':'D'+t,sub:`${s.c.list.length} Doppel · max. 3 Darts pro Feld`,stats:[['Treffer',s.h],['Quote',pct(s.h,s.n)+' %'],['Feld',Math.min(s.i+1,s.c.list.length)+'/'+s.c.list.length]],hl:{n:t,m:2}}},
- res:s=>({v:pct(s.h,s.n),txt:`${s.h} Treffer · ${pct(s.h,s.n)} % pro Dart`})}
-};
-const TEST=[['sco',{visits:5}],['tre',{num:20,darts:9}],['dbl',{list:[20,16,8,10,18,12]}],['co',{list:[40,32,36],attempts:3,darts:6}]];
-G.test={name:'Einstufungstest',
- init:c=>({c,p:0,s:G[TEST[0][0]].init(TEST[0][1]),r:[],done:0}),
- apply(s,d){const g=G[TEST[s.p][0]];g.apply(s.s,d);if(s.s.done){s.r.push(g.res(s.s));s.p++;if(s.p>=TEST.length)s.done=1;else s.s=G[TEST[s.p][0]].init(TEST[s.p][1])}},
- view(s){const p=Math.min(s.p,3),g=G[TEST[p][0]],v=g.view(s.s);v.sub=`Teil ${p+1}/4 · ${g.name} – ${v.sub}`;return v},
- res(s){const r=s.r,lv={sc:lvOf(r[0].v,[30,42,55,70]),tr:lvOf(r[1].hits,[1,2,3,5]),db:lvOf(r[2].v,[8,15,25,35]),co:[1,3,4,5][r[3].v]};
-  return{v:r[0].v,txt:`Ø ${r[0].v} · ${r[1].hits}/9 T20 · ${r[2].v} % Doppel · ${r[3].v}/3 Checks`,lv}}};
+<!-- Einstellungen -->
+<section class="view" id="v-einstellungen"><div class="wrap sec" id="settings"></div></section>
+</main>
 
-/* Plan aus den Stufen */
-const plan=()=>{const l=L();return[
- {sk:'sc',g:'sco',c:{visits:10,goal:[35,45,58,70,85][l.sc-1]},goal:[35,45,58,70,85][l.sc-1],gl:v=>'Ø '+v+' werfen'},
- {sk:'tr',g:'tre',c:{num:20,darts:30},goal:[5,10,16,23,30][l.tr-1],gl:v=>v+' % Trebles'},
- {sk:'db',g:'bob',c:{easy:l.db<=2},goal:[0,60,150,300,500][l.db-1],gl:v=>v+' Punkte'},
- {sk:'db',g:'dbl',c:{count:l.db<=2?10:20},goal:[8,15,25,35,45][l.db-1],gl:v=>v+' % pro Dart'},
- {sk:'co',g:'co',c:{start:[41,61,81,101,121][l.co-1],attempts:10,darts:9},goal:[2,3,4,5,6][l.co-1],gl:v=>v+' von 10 checken'},
- {sk:'sc',g:'atc',c:{mode:l.sc<=2?'S':l.sc<=4?'D':'T'},goal:[75,55,110,85,110][l.sc-1],low:1,gl:v=>'max. '+v+' Darts'}
-].map(x=>({...x,lvl:l[x.sk]})).sort((a,b)=>a.lvl-b.lvl)};
-const cfgText=x=>({atc:c=>'Modus '+{S:'Single',D:'Doppel',T:'Triple'}[c.mode],bob:c=>c.easy?'Einfache Variante':'Normale Variante',co:c=>'Start bei '+c.start+', 9 Darts pro Versuch',sco:c=>c.visits+' Aufnahmen',tre:c=>c.darts+' Darts auf T'+c.num,dbl:c=>c.count+' Doppel'})[x.g](x.c);
+<footer><div class="wrap row" style="justify-content:space-between"><span>dart-Training · Trainingscenter</span><span>Daten bleiben in deinem Konto bzw. Browser.</span></div></footer>
 
-/* Laufendes Spiel */
-let cur=null,mult=1,msg='';
-const start=(g,c,goal,low,sk)=>{c={...c};if(g==='dbl'&&!c.list)c.list=Array.from({length:c.count},()=>{const r=1+Math.floor(Math.random()*21);return r>20?25:r});
- cur={g,c,goal,low,sk,th:[],s:G[g].init(c)};msg='';mult=1;location.hash='training';render()};
-const replay=()=>{cur.s=G[cur.g].init(cur.c);for(const d of cur.th)G[cur.g].apply(cur.s,d)};
-const throwD=d=>{if(!cur||cur.s.done)return;if(d.n===25&&d.m===3)d.m=2;cur.th.push(d);G[cur.g].apply(cur.s,d);mult=1;if(cur.s.done)finish();render()};
-const undo=()=>{if(!cur||cur.s.done||!cur.th.length)return;cur.th.pop();replay();render()};
-const finish=()=>{const g=G[cur.g],r=g.res(cur.s);P.hist.push({g:cur.g,d:Date.now(),v:r.v,txt:r.txt});
- if(cur.g==='test'){P.lv=r.lv;P.streak={};msg='Test fertig – dein Plan ist angepasst.'}
- else if(P.lv&&cur.goal!=null){const ok=cur.low?r.v<=cur.goal:r.v>=cur.goal,k=cur.g;P.streak[k]=ok?(P.streak[k]||0)+1:0;
-  if(ok&&P.streak[k]>=2&&P.lv[cur.sk]<5){P.lv[cur.sk]++;P.streak[k]=0;msg=`Zweimal Ziel erreicht – ${SK[cur.sk]} steigt auf Stufe ${P.lv[cur.sk]}.`}
-  else msg=ok?'Ziel erreicht! Noch einmal, dann steigt die Stufe.':'Ziel knapp verpasst – dranbleiben.'}
- cur.r=r;save()};
-
-/* Board */
-const pt=(r,a)=>[(r*Math.cos(a*Math.PI/180)).toFixed(2),(r*Math.sin(a*Math.PI/180)).toFixed(2)];
-const arc=(r1,r2,a1,a2)=>{const[x1,y1]=pt(r2,a1),[x2,y2]=pt(r2,a2),[x3,y3]=pt(r1,a2),[x4,y4]=pt(r1,a1);return`M${x1} ${y1}A${r2} ${r2} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r1} ${r1} 0 0 0 ${x4} ${y4}Z`};
-const RINGS=[[162,170,2,'d'],[107,162,1,'o'],[99,107,3,'t'],[16,99,1,'i']];
-$('#board').innerHTML='<circle r="200" fill="#0b0b0b" data-n="0" data-m="0"/>'+ORDER.map((n,i)=>{const c=-90+i*18,ev=i%2===0;
- return RINGS.map(([a,b,m,k])=>`<path id="s${n}${k}" d="${arc(a,b,c-9,c+9)}" fill="${m===1?(ev?'#1b1b1b':'#efe3c4'):(ev?'#d3232f':'#12854a')}" data-n="${n}" data-m="${m}"/>`).join('')+(()=>{const[x,y]=pt(185,c);return`<text x="${x}" y="${y}">${n}</text>`})()}).join('')+
- '<circle id="b25" r="16" fill="#12854a" data-n="25" data-m="1"/><circle id="b50" r="6.35" fill="#d3232f" data-n="25" data-m="2"/>';
-const hl=h=>{document.querySelectorAll('#board .hl').forEach(e=>e.classList.remove('hl'));if(!h)return;
- const ids=h.n===25?(h.m===2?['b50']:h.m===1?['b25']:['b25','b50']):({0:'doti',1:'oi',2:'d',3:'t'}[h.m]).split('').map(k=>'s'+h.n+k);
- ids.forEach(i=>{const e=document.getElementById(i);if(e)e.classList.add('hl')})};
-$('#board').addEventListener('click',e=>{const t=e.target.closest('[data-n]');if(t&&cur&&!cur.s.done)throwD({n:+t.dataset.n,m:+t.dataset.m})});
-
-/* Panel */
-const keypad=()=>`<div class="mult">${[1,2,3].map(m=>`<button data-mult="${m}" aria-pressed="${mult===m}">${['','Single','Double','Triple'][m]}</button>`).join('')}</div>
-<div class="keys">${Array.from({length:20},(_,i)=>`<button data-k="${i+1}">${i+1}</button>`).join('')}<button data-k="25" class="w2">Bull</button><button data-k="0" class="miss">Miss</button><button id="undo" class="w2">Zurück</button></div>`;
-const render=()=>{const p=$('#panel');
- if(!cur){hl(null);const pl=plan()[0];
-  p.innerHTML=P.lv?`<div class="intro"><div class="gname">Heute empfohlen</div><h2>${G[pl.g].name}</h2><p>Schwerpunkt ${SK[pl.sk]} (Stufe ${pl.lvl}/5). ${esc(cfgText(pl))}. Ziel: ${pl.gl(pl.goal)}.</p>
-  <div class="row"><button class="btn" id="go">Training starten</button><a class="btn2" href="#plan" style="display:inline-flex;align-items:center;border-radius:999px;padding:0 22px;min-height:46px;text-decoration:none;color:inherit">Ganzer Plan</a></div></div>`
-  :`<div class="intro"><div class="gname">Schritt 1</div><h2>Erst testen, dann trainieren</h2><p>Der Einstufungstest misst in vier Teilen, wo du stehst. Danach stellt die Seite Ziele und Schwierigkeit jedes Trainings auf dich ein.</p>
-  <ol><li>Scoring – 5 Aufnahmen</li><li>Treble – 9 Darts auf T20</li><li>Doppel – 6 Doppel, je 3 Darts</li><li>Checkout – 40, 32, 36 mit je 6 Darts</li></ol>
-  <div class="row"><button class="btn" id="test">Einstufungstest starten</button></div></div>`;
-  const go=$('#go');if(go)go.onclick=()=>{const x=plan()[0];start(x.g,x.c,x.goal,x.low,x.sk)};
-  const t=$('#test');if(t)t.onclick=()=>start('test',{});return}
- const g=G[cur.g];
- if(cur.s.done){hl(null);const r=cur.r,lv=r.lv;
-  p.innerHTML=`<div class="gname">${g.name} – fertig</div><div class="big">${esc(r.txt.split(' · ')[0])}</div><div class="sub">${esc(r.txt)}${cur.goal!=null?' · Ziel: '+(cur.low?'max. ':'')+cur.goal:''}</div>
-  ${lv?`<div class="stats">${Object.keys(SK).map(k=>`<div><b>${lv[k]}/5</b><span>${SK[k]}</span></div>`).join('')}</div>`:''}
-  ${msg?`<div class="msg">${esc(msg)}</div>`:''}
-  <div class="row">${cur.g!=='test'?'<button class="btn" id="again">Nochmal</button>':''}<button class="btn${cur.g==='test'?'':'2'}" id="toplan">Zum Plan</button></div>`;
-  const a=$('#again');if(a)a.onclick=()=>start(cur.g,cur.g==='dbl'?{count:cur.c.count}:cur.c,cur.goal,cur.low,cur.sk);
-  $('#toplan').onclick=()=>{cur=null;location.hash='plan';render()};return}
- const v=g.view(cur.s);hl(v.hl);const vis=cur.th.slice(-(cur.th.length%3||3));
- p.innerHTML=`<div class="gname">${g.name}</div><div class="big">${esc(v.t)}</div><div class="sub">${esc(v.sub)}</div>
- <div class="stats">${v.stats.map(([k,x])=>`<div><b>${esc(x)}</b><span>${k}</span></div>`).join('')}</div>
- <div class="chips">${vis.map(d=>`<span>${nm(d)}</span>`).join('')}</div>${keypad()}
- <div class="row"><button class="btn2" id="quit">Abbrechen</button></div>`;
- p.querySelectorAll('[data-mult]').forEach(b=>b.onclick=()=>{mult=+b.dataset.mult;p.querySelectorAll('[data-mult]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.mult===mult))});
- p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const n=+b.dataset.k;throwD({n,m:n===0?0:n===25?(mult>1?2:1):mult})});
- $('#undo').onclick=undo;$('#quit').onclick=()=>{cur=null;render()}};
-
-/* Plan-Ansicht */
-const renderPlan=()=>{const l=P.lv;
- $('#cta').innerHTML=l?`<div><h2 style="margin:0">Dein Stand</h2><p>Stufen aus dem Test; zweimal Ziel erreicht hebt die Stufe an.</p></div><button class="btn" id="ret">Test wiederholen</button>`
-  :`<div><h2 style="margin:0">Noch kein Test gemacht</h2><p>Rund 50 Darts, danach passt sich jedes Training an dich an. Bis dahin gilt ein Standardplan.</p></div><button class="btn" id="ret">Einstufungstest starten</button>`;
- $('#ret').onclick=()=>start('test',{});
- $('#lvls').innerHTML=l?`<div class="lvls">${Object.keys(SK).map(k=>`<div class="lv"><b>${SK[k]}</b><small>Stufe ${l[k]}/5</small><div class="bar"><i style="width:${l[k]*20}%"></i></div></div>`).join('')}</div>`:'';
- const pl=plan();
- $('#plan').innerHTML=pl.map((x,i)=>`<div class="card">${i===0?'<span class="tag">Schwerpunkt</span>':''}<h3>${G[x.g].name}</h3><p>${esc(cfgText(x))}</p><p class="goal">Ziel: ${x.gl(x.goal)}</p><button class="btn" data-pi="${i}">Starten</button></div>`).join('');
- $('#plan').querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=plan()[+b.dataset.pi];start(x.g,x.c,x.goal,x.low,x.sk)});
- const fr=[['atc',{mode:'S'},'Single'],['atc',{mode:'D'},'Doppel'],['atc',{mode:'T'},'Triple'],['bob',{easy:false}],['co',{start:121,attempts:10,darts:9},'ab 121'],['sco',{visits:10}],['tre',{num:19,darts:30},'T19'],['dbl',{count:20}]];
- $('#free').innerHTML=fr.map(([g,c,s],i)=>`<div class="card"><h3>${G[g].name}${s?' · '+s:''}</h3><p>${G[g].desc}</p><button class="btn2" data-fi="${i}">Starten</button></div>`).join('');
- $('#free').querySelectorAll('[data-fi]').forEach(b=>b.onclick=()=>{const[g,c]=fr[+b.dataset.fi];start(g,c,null,0,G[g].sk)})};
-
-/* Statistik */
-const renderStats=()=>{const h=P.hist;if(!h.length){$('#st').innerHTML='<p class="sub">Noch keine Trainings gespeichert. Ergebnisse bleiben in diesem Browser.</p>';return}
- const by={};h.forEach(x=>(by[x.g]=by[x.g]||[]).push(x));
- $('#st').innerHTML=Object.keys(by).map(g=>{const a=by[g].slice(-10),low=g==='atc',mx=Math.max(...a.map(x=>x.v),1),best=low?Math.min(...by[g].map(x=>x.v)):Math.max(...by[g].map(x=>x.v));
-  return`<div class="gstat"><h3>${G[g].name}<small>${by[g].length}× gespielt · Bestwert ${best}</small></h3>${a.map(x=>`<div class="hrow"><span>${new Date(x.d).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})}</span><div class="bar"><i style="width:${Math.max(2,x.v/mx*100)}%;background:${low?'var(--red)':'var(--grn)'}"></i></div><span>${esc(x.v)}</span></div>`).join('')}</div>`}).join('')+
- `<h3 style="font-size:22px;margin:8px 0">Letzte Einheiten</h3><table><thead><tr><th>Datum</th><th>Spiel</th><th>Ergebnis</th></tr></thead><tbody>${h.slice(-15).reverse().map(x=>`<tr><td>${new Date(x.d).toLocaleDateString('de-DE')}</td><td>${G[x.g]?G[x.g].name:''}</td><td>${esc(x.txt)}</td></tr>`).join('')}</tbody></table>`};
-let rs=0;$('#reset').onclick=()=>{if(!rs){rs=1;$('#reset').textContent='Wirklich alles löschen?';return}P={lv:null,hist:[],streak:{}};save();rs=0;$('#reset').textContent='Alle Daten löschen';renderStats()};
-
-/* Autodarts-Brücke */
-const US=u=>`// ==UserScript==
-// @name         Dart-Training Brücke (Autodarts)
-// @namespace    dart-training
-// @version      1.0
-// @match        https://play.autodarts.io/*
-// @grant        none
-// @run-at       document-start
-// ==/UserScript==
-(function(){
-  const TRAINING_URL = ${JSON.stringify(u)};
-  let win = null, seen = 0, lastKey = '';
-  const send = m => { if (win && !win.closed) win.postMessage(m, '*'); };
-  // Würfe aus den Autodarts-Nachrichten herauslesen
-  function scan(o, depth){
-    if (!o || typeof o !== 'object' || depth > 6) return false;
-    if (Array.isArray(o.throws) && (o.throws.length === 0 || o.throws[0].segment)) {
-      const t = o.throws, key = JSON.stringify(t.map(x => x.segment && x.segment.name));
-      if (key === lastKey) return true;
-      if (t.length < seen || t.length === 0) seen = 0;
-      for (let i = seen; i < t.length; i++) {
-        const s = t[i].segment || {};
-        send({ type: 'autodarts-throw', segment: { number: s.number, multiplier: s.multiplier, name: s.name } });
-      }
-      seen = t.length; lastKey = key; return true;
-    }
-    for (const k in o) if (scan(o[k], depth + 1)) return true;
-    return false;
-  }
-  const WS = window.WebSocket;
-  function Hook(...a){ const ws = new WS(...a);
-    ws.addEventListener('message', e => { try { scan(JSON.parse(e.data), 0); } catch (_) {} });
-    return ws; }
-  Hook.prototype = WS.prototype;
-  ['CONNECTING','OPEN','CLOSING','CLOSED'].forEach(k => Hook[k] = WS[k]);
-  window.WebSocket = Hook;
-  // Knopf zum Öffnen der Trainingsseite
-  window.addEventListener('DOMContentLoaded', () => {
-    const b = document.createElement('button');
-    b.textContent = 'Training öffnen';
-    b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:99999;padding:12px 18px;border:0;border-radius:10px;background:#d3232f;color:#fff;font:600 15px sans-serif;cursor:pointer';
-    b.onclick = () => { win = window.open(TRAINING_URL, 'dart-training'); };
-    document.body.appendChild(b);
-    setInterval(() => send({ type: 'autodarts-hello' }), 3000);
-  });
-})();`;
-let defUrl='https://chrissi9290.github.io/dart-training/';try{if(/^https?:/.test(location.href)&&!/claude|usercontent/.test(location.host))defUrl=location.href.split('#')[0]}catch(e){}
-let su='';try{su=localStorage.getItem('dt-url')||''}catch(e){}
-$('#url').value=su||defUrl;
-const upUS=()=>{$('#us').textContent=US($('#url').value.trim());try{localStorage.setItem('dt-url',$('#url').value.trim())}catch(e){}};
-$('#url').addEventListener('input',upUS);upUS();
-$('#copy').onclick=()=>{navigator.clipboard.writeText($('#us').textContent).then(()=>$('#copied').textContent='Kopiert.',()=>$('#copied').textContent='Kopieren nicht möglich – bitte markieren und kopieren.')};
-let adT=0;const adOn=()=>{$('#adStat').classList.add('on');$('#adStat span').textContent='Autodarts: verbunden';clearTimeout(adT);adT=setTimeout(()=>{$('#adStat').classList.remove('on');$('#adStat span').textContent='Autodarts: nicht verbunden'},10000)};
-window.addEventListener('message',e=>{const d=e.data;if(!d||typeof d!=='object')return;
- if(d.type==='autodarts-hello')adOn();
- if(d.type==='autodarts-throw'&&d.segment){adOn();const s=d.segment;let n=+s.number||0,m=+s.multiplier||0;if(/^M/i.test(s.name||'')||m===0)n=0,m=0;if(n===25&&m>2)m=2;throwD({n,m})}});
-
-/* Navigation */
-const route_=()=>{const h=(location.hash||'#training').slice(1),v=['training','plan','statistik'].includes(h)?h:'training';
- document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
- document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
- if(v==='plan')renderPlan();if(v==='statistik')renderStats();if(v==='training')render()};
-window.addEventListener('hashchange',route_);route_();
-document.addEventListener('keydown',e=>{if(e.key==='Backspace'&&e.target.tagName!=='INPUT')undo()});
-}
-</script>
+<script src="js/config.js"></script>
+<script src="js/games.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/autodarts.js"></script>
+<script src="js/store.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

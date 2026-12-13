@@ -1,0 +1,79 @@
+/* dart-Training – Konten und Speicher (lokal oder Supabase) */
+(() => {
+  const C = window.DT_CONFIG || {};
+  const ls = k => { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } };
+  const lset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} };
+  const ldel = k => { try { localStorage.removeItem(k) } catch (e) {} };
+  const norm = p => {
+    p = p && typeof p === 'object' ? p : {};
+    return Object.assign({ name: '', lv: null, hist: [], darts: [], streak: {}, planDone: {}, reports: [], weekFocus: null, wkAt: 0, plan: null, created: Date.now() }, p);
+  };
+
+  const S = {
+    P: null, user: null, sb: null, timer: null,
+    cloud: () => !!(C.supabaseUrl && C.supabaseKey),
+    async lib() {
+      if (window.supabase) return;
+      await new Promise((ok, err) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'; s.onload = ok; s.onerror = err; document.head.appendChild(s) });
+    },
+    async init() {
+      if (S.cloud()) {
+        try {
+          await S.lib(); S.sb = window.supabase.createClient(C.supabaseUrl, C.supabaseKey);
+          const { data } = await S.sb.auth.getSession();
+          if (data && data.session) { const u = data.session.user; S.user = { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || '', cloud: 1 }; await S.pull(); return true }
+        } catch (e) { console.warn('Supabase', e) }
+      }
+      const id = ls('dt2-cur'), u = S.locals().find(x => x.id === id);
+      if (u) { S.user = u; S.P = norm(ls('dt2-u-' + u.id)); if (!S.P.name) S.P.name = u.name; return true }
+      return false;
+    },
+    locals: () => ls('dt2-users') || [],
+    localLogin(name) {
+      name = name.trim(); if (!name) throw new Error('Bitte einen Namen eingeben.');
+      const list = S.locals(); let u = list.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!u) {
+        u = { id: 'l' + Date.now().toString(36), name }; list.push(u); lset('dt2-users', list);
+        const p = norm({ name }); const old = ls('dt-v1');
+        if (old && list.length === 1) { p.lv = old.lv || null; p.hist = (old.hist || []).map(h => ({ g: h.g, d: h.d, v: h.v, txt: h.txt })) }
+        lset('dt2-u-' + u.id, p);
+      }
+      lset('dt2-cur', u.id); S.user = u; S.P = norm(ls('dt2-u-' + u.id)); if (!S.P.name) S.P.name = name;
+    },
+    async register(email, pw, name) {
+      const { data, error } = await S.sb.auth.signUp({ email, password: pw, options: { data: { name } } });
+      if (error) throw error;
+      if (!data.session) return 'bestaetigen';
+      await S.login(email, pw); return 'ok';
+    },
+    async login(email, pw) {
+      const { data, error } = await S.sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+      const u = data.user; S.user = { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || '', cloud: 1 };
+      await S.pull();
+    },
+    async pull() {
+      const { data, error } = await S.sb.from('dt_state').select('data').eq('user_id', S.user.id).maybeSingle();
+      if (error) console.warn(error);
+      S.P = norm(data && data.data);
+      if (!S.P.name) S.P.name = S.user.name || (S.user.email || '').split('@')[0];
+    },
+    save() {
+      if (!S.user || !S.P) return;
+      if (!S.user.cloud) { lset('dt2-u-' + S.user.id, S.P); return }
+      lset('dt2-cache-' + S.user.id, S.P);
+      clearTimeout(S.timer);
+      S.timer = setTimeout(async () => {
+        const { error } = await S.sb.from('dt_state').upsert({ user_id: S.user.id, data: S.P, updated_at: new Date().toISOString() });
+        if (error) console.warn('Speichern', error);
+      }, 1200);
+    },
+    async logout() {
+      if (S.user && S.user.cloud && S.sb) await S.sb.auth.signOut();
+      ldel('dt2-cur'); S.user = null; S.P = null;
+    },
+    resetData() { const n = S.P.name; S.P = norm({ name: n }); S.save() },
+    importData(json) { const p = JSON.parse(json); S.P = norm(p); S.save() }
+  };
+  DT.Store = S;
+})();
