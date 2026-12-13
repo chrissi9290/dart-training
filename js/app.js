@@ -227,12 +227,12 @@
             ${rep.dbl.length ? `<p class="note" style="margin-top:14px">Doppel mit mindestens 6 Darts</p>${rep.dbl.slice(0, 6).map(d => `<div class="hrow"><span>${d.n === 25 ? 'Bull' : 'D' + d.n}</span><div class="bar"><i style="width:${Math.max(2, d.q * 100)}%"></i></div><span>${Math.round(d.q * 100)} %</span></div>`).join('')}` : ''}
           </div>
           <div class="card"><h3>KI-Coach</h3>
-            ${ai ? `<p class="note" style="margin-top:4px">Fragt Claude mit deinen Trainingsdaten. Antworten basieren auf deiner Statistik.</p>
+            ${ai ? `<p class="note" style="margin-top:4px">Fragt die KI (Gemini) mit deinen Trainingsdaten. Antworten basieren auf deiner Statistik.</p>
               <div class="row" style="margin-top:12px"><button class="btn sm" data-ai="tag">Tagesanalyse</button><button class="btn2 sm" data-ai="woche">Wochenplan</button></div>
               <label for="aiq">Eigene Frage</label><textarea id="aiq" placeholder="z. B. Warum treffe ich D16 so schlecht?"></textarea>
               <div class="row" style="margin-top:10px"><button class="btn2 sm" data-ai="frage">Fragen</button></div><div id="aiOut" class="ai" style="margin-top:14px"></div>`
             : `<p style="margin-top:8px">Der eingebaute Coach läuft bereits: Er wertet jeden Dart aus, gibt Live-Tipps, baut den Tagesplan und passt Stufen jede Woche an.</p>
-              <p class="note" style="margin-top:10px">Für frei formulierte Analysen und Antworten auf eigene Fragen durch eine echte KI (Claude) braucht die Seite ein Online-Konto über Supabase und die mitgelieferte Funktion „coach“ mit deinem Anthropic-API-Schlüssel. Die Anleitung steht in der README im Repo.</p>`}
+              <p class="note" style="margin-top:10px">Für frei formulierte Analysen und Antworten auf eigene Fragen durch die KI melde dich mit einem Online-Konto an (Registrieren mit E-Mail und Passwort).</p>`}
           </div>
         </div>
       </div>

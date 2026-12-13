@@ -31,6 +31,6 @@ Chrome fragt nach „Geräte im lokalen Netzwerk“ → Zulassen. Sonst: Schloss
 Supabase-Projekt `dart-training` (Frankfurt), Tabelle `dt_state` mit Row Level Security, Zugang in `js/config.js`.
 Im Supabase-Dashboard unter Authentication → URL Configuration muss die Site URL `https://chrissi9290.github.io/dart-training/` sein, sonst führen Bestätigungs-Mails ins Leere.
 
-## KI-Coach mit Claude
-Die Edge Function `coach` ist bereitgestellt. Es fehlt nur das Secret `ANTHROPIC_API_KEY` (Supabase → Edge Functions → Secrets).
+## KI-Coach
+Die Edge Function `coach` nutzt Google Gemini (kostenlos) über das Secret `GEMINI_API_KEY`. Ist zusätzlich `ANTHROPIC_API_KEY` gesetzt, antwortet Claude. Secrets: Supabase → Edge Functions → Secrets.
 Der API-Schlüssel bleibt auf dem Server. Jede Anfrage kostet ein paar Cent API-Guthaben.
