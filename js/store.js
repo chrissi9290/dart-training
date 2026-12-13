@@ -52,6 +52,34 @@
       const u = data.user; S.user = { id: u.id, email: u.email, name: (u.user_metadata && u.user_metadata.name) || '', cloud: 1 };
       await S.pull();
     },
+    /* Seiten-Einstellungen, Admin-Status und Mitgliedschaft */
+    site: { notice: '', registration: true, aiCoach: true, challenge: '' },
+    pricing: { active: false, month: 4.99, year: 39.99, currency: 'EUR', paypal: '', trialDays: 14, premium: ['ai', 'leaderboard', 'dartpulse'], note: '' },
+    isAdmin: false, member: null, created: null,
+    async meta() {
+      if (!S.sb) return;
+      try { const { data } = await S.sb.from('am_settings').select('id,value'); (data || []).forEach(r => { if (r.id === 'site') S.site = Object.assign({}, S.site, r.value); if (r.id === 'pricing') S.pricing = Object.assign({}, S.pricing, r.value) }) } catch (e) {}
+      if (!S.user || !S.user.cloud) { S.isAdmin = false; S.member = null; return }
+      try { const { data } = await S.sb.rpc('am_is_admin'); S.isAdmin = !!data } catch (e) { S.isAdmin = false }
+      try { const { data } = await S.sb.from('am_members').select('*').eq('user_id', S.user.id).maybeSingle(); S.member = data } catch (e) {}
+      try { const { data } = await S.sb.auth.getUser(); S.created = data && data.user ? data.user.created_at : null } catch (e) {}
+    },
+    /* Zugriff auf Bezahl-Funktionen */
+    status() {
+      const pr = S.pricing, m = S.member, today = new Date().toISOString().slice(0, 10);
+      if (m && m.plan === 'lifetime') return { premium: true, label: 'Premium (dauerhaft)' };
+      if (m && m.plan === 'premium' && (!m.paid_until || m.paid_until >= today)) return { premium: true, label: 'Premium' + (m.paid_until ? ' bis ' + new Date(m.paid_until).toLocaleDateString('de-DE') : '') };
+      if (!pr.active) return { premium: false, free: true, label: 'Kostenlos – alle Funktionen frei' };
+      const trialEnd = S.created ? new Date(new Date(S.created).getTime() + (pr.trialDays || 0) * 864e5) : null;
+      if (trialEnd && trialEnd > new Date()) return { premium: false, trial: true, label: 'Testphase bis ' + trialEnd.toLocaleDateString('de-DE'), until: trialEnd };
+      return { premium: false, label: m && m.plan === 'premium' ? 'Premium abgelaufen' : 'Kostenlos (Basis)' };
+    },
+    can(feature) {
+      if (S.isAdmin) return true;
+      const st = S.status();
+      if (st.premium || st.free || st.trial) return true;
+      return !(S.pricing.premium || []).includes(feature);
+    },
     async pull() {
       const { data, error } = await S.sb.from('dt_state').select('data').eq('user_id', S.user.id).maybeSingle();
       if (error) console.warn(error);
@@ -70,6 +98,7 @@
     },
     async logout() {
       if (S.user && S.user.cloud && S.sb) await S.sb.auth.signOut();
+      S.isAdmin = false; S.member = null;
       ldel('dt2-cur'); S.user = null; S.P = null;
     },
     resetData() { const n = S.P.name; S.P = norm({ name: n }); S.save() },

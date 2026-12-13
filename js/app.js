@@ -47,11 +47,11 @@
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test').map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
   /* ---------- Navigation ---------- */
-  const PRIV = ['dashboard', 'training', 'coach', 'statistik', 'einstellungen'];
+  const PRIV = ['dashboard', 'training', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
   const navRender = v => {
-    const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear'], ['abmelden', 'Abmelden', 'out']] : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
+    const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear']].concat(S.isAdmin ? [['admin', 'Admin', 'user']] : [], [['abmelden', 'Abmelden', 'out']]) : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
     const NI = { home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
-    $('#nav').innerHTML = items.map(([h, l, ic]) => `<a href="#${h}"${h === v ? ' aria-current="page"' : ''}${h === 'abmelden' ? ' class="x"' : ''}><svg viewBox="0 0 24 24">${NI[ic] || ICO[ic] || ''}</svg>${l}</a>`).join('');
+    $('#nav').innerHTML = items.map(([h, l, ic]) => `<a href="#${h}"${h === v ? ' aria-current="page"' : ''}${h === 'abmelden' || h === 'admin' ? ' class="x"' : ''}><svg viewBox="0 0 24 24">${NI[ic] || ICO[ic] || ''}</svg>${l}</a>`).join('');
     document.body.classList.toggle('auth', !!S.user);
     const cta = S.user ? '#dashboard' : '#login';['#heroCta', '#bandCta'].forEach(s => $(s).setAttribute('href', cta));
     $('#heroCta').textContent = S.user ? 'Zum Dashboard' : 'Kostenlos starten';
@@ -66,7 +66,7 @@
     view = h;
     document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + h));
     navRender(h);
-    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings }[h] || (() => {}))();
+    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
 
@@ -77,7 +77,8 @@
     const localForm = `<form id="fLocal"><label for="lname">Spielername</label><input id="lname" autocomplete="nickname" placeholder="z. B. Dark Angel" required>
       <div class="row" style="margin-top:14px"><button class="${cloud ? 'btn2' : 'btn'}" type="submit">${cloud ? 'Lokal ohne Konto weiter' : 'Profil öffnen'}</button></div></form>
       ${locals.length ? `<p class="note" style="margin-top:14px">Vorhandene Profile auf diesem Gerät:</p><div class="profiles">${locals.map(u => `<button class="btn2 sm" data-prof="${esc(u.name)}">${esc(u.name)}</button>`).join('')}</div>` : ''}`;
-    $('#authBox').innerHTML = cloud ? `<div class="tabs"><button aria-pressed="${authTab === 'in'}" data-tab="in">Anmelden</button><button aria-pressed="${authTab === 'up'}" data-tab="up">Registrieren</button></div>
+    if (!S.site.registration) authTab = 'in';
+    $('#authBox').innerHTML = cloud ? `${!S.site.registration ? '<p class="note" style="margin-bottom:8px">Neue Registrierungen sind gerade geschlossen.</p>' : ''}<div class="tabs"${!S.site.registration ? ' hidden' : ''}><button aria-pressed="${authTab === 'in'}" data-tab="in">Anmelden</button><button aria-pressed="${authTab === 'up'}" data-tab="up">Registrieren</button></div>
       <form id="fCloud">${authTab === 'up' ? '<label for="cname">Spielername</label><input id="cname" autocomplete="nickname" required>' : ''}
       <label for="cmail">E-Mail</label><input id="cmail" type="email" autocomplete="email" required>
       <label for="cpw">Passwort</label><input id="cpw" type="password" autocomplete="${authTab === 'up' ? 'new-password' : 'current-password'}" minlength="6" required>
@@ -98,7 +99,7 @@
     };
   };
   const alertBox = m => { const b = $('#authBox'); const d = document.createElement('div'); d.className = 'msg e'; d.style.marginTop = '12px'; d.textContent = m; b.appendChild(d) };
-  const afterLogin = () => { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip && AD.state === 'aus') AD.connect(ip); location.hash = 'dashboard'; route() };
+  const afterLogin = async () => { await S.meta(); if (blockedOut()) return; C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip && AD.state === 'aus') AD.connect(ip); location.hash = 'dashboard'; route() };
 
   /* ---------- Dashboard ---------- */
   const startBtn = (g, c, extra) => `data-start='${esc(JSON.stringify(Object.assign({ g, c }, extra || {})))}'`;
@@ -147,7 +148,9 @@
   /* ---------- Training ---------- */
   let cur = null, mult = 1, cat = 'alle';
   const start = (g, c, x) => {
-    x = x || {}; c = prep(c || {});
+    x = x || {};
+    if (g === 'bot' && !S.can('bot')) { location.hash = 'mitgliedschaft'; return }
+    c = prep(c || {});
     const lv = C.levels(P()), sk = x.sk || G[g].sk;
     const goal = x.goal != null ? x.goal : g === 'test' ? null : goalFor(g, c, lv[sk]);
     cur = { g, c, goal, low: !!G[g].low, sk, pb: x.pb, th: [], log: [], s: G[g].init(c), tip: { k: 'info', t: (C.TIPS.game[g] || C.TIPS.routine)[0] } };
@@ -183,7 +186,7 @@
     DT.Voice.say(r.txt.split(' · ')[0]);
     if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.sb.from('am_scores').insert({ name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()) }).then(({ error }) => { if (error) console.warn(error) });
     const L = DT.Link, c0 = cur;
-    if (L && L.user) {
+    if (L && L.user && S.can('dartpulse')) {
       (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
         .catch(e => { c0.dp = 'DartPulse: ' + (e.message || e) }).then(() => { if (cur === c0 && view === 'training') renderGame() });
     } else if (c0.g === 'bot' && c0.c.placement) c0.dp = 'Verbinde ArrowMind unter „Mehr“ mit DartPulse, damit die Einstufung in deiner Liga zählt.';
@@ -253,12 +256,19 @@
     let q = 0; $('#quit').onclick = () => { if (!q && cur.th.length) { q = 1; $('#quit').textContent = 'Wirklich abbrechen?'; return } cur = null; renderTraining() };
   };
 
+  /* ---------- Zugang ---------- */
+  const lockCard = (title, what) => `<div class="card"><h3>${esc(title)}</h3><p class="note" style="margin-top:8px">${esc(what)} gehört zu Premium.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#mitgliedschaft">Mitgliedschaft ansehen</a></div></div>`;
+  const notice = () => { const n = (S.site.notice || '').trim(); $('#notice').hidden = !n; $('#noticeTxt').textContent = n };
+  const blockedOut = () => { if (S.member && S.member.blocked) { S.logout().then(() => { location.hash = 'login'; route(); setTimeout(() => alertBox('Dein Konto ist gesperrt. Bitte wende dich an den Admin.'), 50) }); return true } return false };
+  DT.App = { notice };
+
   /* ---------- Ranglisten ---------- */
   const variantOf = (g, c) => presetLabel(g, c).replace(/^ · /, '');
   const CHAL = [['bob', 1], ['jdc', 0], ['cricket', 0], ['tre', 0], ['catch40', 0], ['shanghai', 0], ['halve', 0], ['atc', 1], ['nine', 0], ['x01', 0]];
-  const challenge = () => { const wk = DT.Tasks.weekKey(Date.now()), n = [...wk].reduce((a, c) => a + c.charCodeAt(0) * 7, 0), [g, i] = CHAL[n % CHAL.length], pr = G[g].presets[i]; return { g, c: pr.c, v: pr.l, wk } };
+  const challenge = () => { const ov = (S.site.challenge || '').split('|'); if (ov[0] && G[ov[0]]) { const pr = G[ov[0]].presets.find(x => x.l === ov[1]) || G[ov[0]].presets[0]; return { g: ov[0], c: pr.c, v: pr.l, wk: DT.Tasks.weekKey(Date.now()) } } const wk = DT.Tasks.weekKey(Date.now()), n = [...wk].reduce((a, c) => a + c.charCodeAt(0) * 7, 0), [g, i] = CHAL[n % CHAL.length], pr = G[g].presets[i]; return { g, c: pr.c, v: pr.l, wk } };
   let lbTab = 'woche', lbGame = 'bob', lbVar = null;
   const lbCard = () => {
+    if (!S.can('leaderboard')) return lockCard('Ranglisten', 'Ranglisten und die Wochen-Challenge');
     if (!(S.user && S.user.cloud && S.sb)) return `<div class="card"><h3>Ranglisten</h3><p class="note" style="margin-top:8px">Ranglisten und die Wochen-Challenge gibt es mit einem Online-Konto. Melde dich ab und registriere dich mit E-Mail und Passwort – deine Daten kannst du vorher unter „Mehr“ kopieren und danach wieder einfügen.</p></div>`;
     const ch = challenge();
     if (lbTab === 'woche') { lbGame = ch.g; lbVar = ch.v }
@@ -280,6 +290,7 @@
     box.innerHTML = rows.length ? `<table><thead><tr><th>Platz</th><th>Spieler</th><th>Ergebnis</th><th>Datum</th></tr></thead><tbody>${rows.map((r, i) => `<tr${r.user_id === S.user.id ? ' style="color:var(--red);font-weight:600"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td>${esc(fmtN(+r.score))}</td><td>${dDE(r.created_at)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Noch keine Einträge – sei der Erste!</p>';
   };
   const bindLb = root => {
+    if (!S.can('leaderboard')) return;
     root.querySelectorAll('[data-lbt]').forEach(b => b.onclick = () => { lbTab = b.dataset.lbt; if (lbTab === 'best') { lbGame = 'bob'; lbVar = null } renderStats() });
     root.querySelectorAll('[data-lbg]').forEach(b => b.onclick = () => { lbGame = b.dataset.lbg; lbVar = null; renderStats() });
     root.querySelectorAll('[data-lbv]').forEach(b => b.onclick = () => { lbVar = b.dataset.lbv; renderStats() });
@@ -290,6 +301,7 @@
   const PLACE = () => G.bot.presets.find(x => x.c.placement).c;
   const dpCard = () => {
     const L = DT.Link;
+    if (!S.can('dartpulse')) return lockCard('DartPulse-Liga', 'Die Verbindung zu DartPulse');
     if (!L || !L.user) return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>DartPulse-Liga</h3><p class="note" style="margin-top:4px">Verbinde dein Liga-Konto: Ergebnisse und Einstufung landen dann direkt in DartPulse.</p></div></div><div class="row" style="margin-top:14px"><a class="btn2 sm" href="#einstellungen">Verbinden</a></div></div>`;
     const pr = L.profile || {};
     return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>${esc(pr.name || 'DartPulse')}</h3><p class="note" style="margin-top:4px">${pr.placement_avg != null ? 'Liga-Einstufung: <b style="color:var(--ink)">Ø ' + esc((+pr.placement_avg).toFixed(1)) + '</b> · ' + dDE(pr.placement_at) : 'Noch keine Liga-Einstufung'}</p></div></div>
@@ -300,6 +312,7 @@
   let heatSel = null;
   const aimLabel = (n, m) => n === 25 ? 'Bull' : (m === 3 ? 'T' : m === 2 ? 'D' : m === 1 ? 'S' : '') + n;
   const heatCard = p => {
+    if (!S.can('heat')) return lockCard('Heatmap deiner Darts', 'Die Heatmap');
     const ds = (p.darts || []).filter(x => x.length >= 8 && x[1] >= 1), groups = {};
     ds.forEach(x => { const k = x[1] + '|' + (x[1] === 25 ? 0 : x[2]); (groups[k] = groups[k] || []).push(x) });
     const keys = Object.keys(groups).filter(k => groups[k].length >= 3).sort((a, b) => groups[b].length - groups[a].length).slice(0, 6);
@@ -332,6 +345,7 @@
   };
   const weekNo = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + 3 - (d.getDay() + 6) % 7); const w1 = new Date(d.getFullYear(), 0, 4); return d.getFullYear() * 100 + 1 + Math.round(((d - w1) / 864e5 - 3 + (w1.getDay() + 6) % 7) / 7) };
   const curveCard = p => {
+    if (!S.can('heat')) return lockCard('Fortschritt', 'Die Fortschrittskurven');
     const M = MET[curveSel], pts = p.hist.filter(h => M.games.includes(h.g)).map(h => ({ d: h.d, v: M.f(h) })).filter(x => x.v != null && isFinite(x.v));
     const weeks = {}; pts.forEach(x => (weeks[weekNo(x.d)] = weeks[weekNo(x.d)] || []).push(x.v));
     const wk = Object.keys(weeks).sort();
@@ -360,7 +374,7 @@
 
   /* ---------- Coach ---------- */
   const renderCoach = () => {
-    const p = P(), rep = C.weeklyReport(p), a = rep.a, ai = S.user && S.user.cloud;
+    const p = P(), rep = C.weeklyReport(p), a = rep.a, aiOff = !S.site.aiCoach, aiLock = !S.can('ai'), ai = S.user && S.user.cloud && !aiOff && !aiLock;
     const total = Math.max(1, a.n - a.onTarget);
     const cell = (l, v) => `<div><span class="num">${Math.round(v / total * 100)}%</span><small>${l}</small></div>`;
     $('#coach').innerHTML = `<h2>Dein Coach</h2><p class="mut" style="margin:-6px 0 20px">Wertet jeden Dart aus, passt Stufen nach jeder Einheit und jede Woche an und plant deinen Trainingstag.</p>
@@ -385,6 +399,8 @@
               <div class="row" style="margin-top:12px"><button class="btn sm" data-ai="tag">Tagesanalyse</button><button class="btn2 sm" data-ai="woche">Wochenplan</button></div>
               <label for="aiq">Eigene Frage</label><textarea id="aiq" placeholder="z. B. Warum treffe ich D16 so schlecht?"></textarea>
               <div class="row" style="margin-top:10px"><button class="btn2 sm" data-ai="frage">Fragen</button></div><div id="aiOut" class="ai" style="margin-top:14px"></div>`
+            : aiOff ? `<p class="note" style="margin-top:8px">Der KI-Coach ist gerade ausgeschaltet. Der eingebaute Coach läuft weiter.</p>`
+            : aiLock ? `<p class="note" style="margin-top:8px">Der KI-Coach gehört zu Premium.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#mitgliedschaft">Mitgliedschaft ansehen</a></div>`
             : `<p style="margin-top:8px">Der eingebaute Coach läuft bereits: Er wertet jeden Dart aus, gibt Live-Tipps, baut den Tagesplan und passt Stufen jede Woche an.</p>
               <p class="note" style="margin-top:10px">Für frei formulierte Analysen und Antworten auf eigene Fragen durch die KI melde dich mit einem Online-Konto an (Registrieren mit E-Mail und Passwort).</p>`}
           </div>
@@ -441,6 +457,7 @@
         <div class="card"><h3>Konto</h3><p class="note" style="margin-top:4px">${S.user.cloud ? 'Online-Konto: ' + esc(S.user.email) : 'Lokales Profil in diesem Browser'}</p>
           <label for="pname">Spielername</label><input id="pname" value="${esc(p.name)}">
           <div class="row" style="margin-top:12px"><button class="btn2" id="saveName">Speichern</button><a class="btn2" href="#abmelden">Abmelden</a></div></div>
+        <div class="card"><h3>Mitgliedschaft</h3><p class="note" style="margin-top:4px">${esc(S.status().label)}</p><div class="row" style="margin-top:12px"><a class="btn2 sm" href="#mitgliedschaft">Details</a>${S.isAdmin ? '<a class="btn sm" href="#admin">Adminbereich</a>' : ''}</div></div>
         <div class="card"><h3>Sprachansage</h3><p class="note" style="margin-top:4px">${DT.Voice.ok() ? 'Sagt Treffer, Restwerte, Ziele und den Bot an.' : 'Dein Browser unterstützt keine Sprachausgabe.'}</p>
           <label class="check"><input type="checkbox" id="vOn" ${DT.Voice.on() ? 'checked' : ''}>Ansage im Training</label>
           <label class="check"><input type="checkbox" id="vTips" ${DT.Voice.tips() ? 'checked' : ''}>Coach-Tipps vorlesen</label></div>
@@ -462,6 +479,7 @@
 
   const dpBox = () => {
     const b = $('#dpBox'), L = DT.Link; if (!b) return;
+    if (!S.can('dartpulse')) { b.outerHTML = lockCard('DartPulse', 'Die Verbindung zu DartPulse'); return }
     if (L && L.user) {
       const pr = L.profile || {};
       b.innerHTML = `<div class="dp"><div class="logo2">DP</div><div><h3>DartPulse verbunden</h3><p class="note" style="margin-top:4px">${esc(pr.name || L.user.email)}${pr.placement_avg != null ? ' · Einstufung Ø ' + esc((+pr.placement_avg).toFixed(1)) : ''}</p></div></div>
@@ -493,6 +511,8 @@
   /* ---------- Start ---------- */
   (async () => {
     const ok = await S.init();
+    await S.meta(); notice();
+    if (ok && blockedOut()) return;
     DT.Link.init().then(() => { if (view === 'dashboard') renderDash(); if (view === 'einstellungen') dpBox() });
     if (ok) { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip) AD.connect(ip) }
     adUI(); route();
