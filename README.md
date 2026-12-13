@@ -1,6 +1,6 @@
 # ArrowMind
 
-KI-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, 16 Trainings inklusive Bot-Gegner, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Heatmap des Trefferbilds, Fortschrittskurven – Autodarts direkt über den Board-Manager und Verbindung zur Liga DartPulse.
+KI-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, 23 Trainings inklusive Bot-Gegner, JDC-Challenge, Cricket, 170-Leiter, Druck-Doppel, Setup-Training, Zufalls-Ziele und 9-Darter-Jagd, Tages-/Wochen-Aufgaben mit XP und Level, Ranglisten mit Wochen-Challenge, Sprachansage, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Heatmap des Trefferbilds, Fortschrittskurven – Autodarts direkt über den Board-Manager und Verbindung zur Liga DartPulse.
 
 Online: https://chrissi9290.github.io/dart-training/
 
@@ -15,6 +15,7 @@ Online: https://chrissi9290.github.io/dart-training/
 | `js/coach.js` | Coach: Wurfbild-Analyse, Live-Tipps, Tagesplan, Wochenbericht, Stufenanpassung, KI-Anbindung |
 | `js/autodarts.js` | Verbindung zum Autodarts Board-Manager (`ws://IP:3180/api/events`, Ersatz: `http://IP:3180/api/state`) |
 | `js/store.js` | Konten und Speicher (lokal oder Supabase) |
+| `js/tasks.js` | Aufgaben, XP/Level, Sprachansage |
 | `js/link.js` | Verbindung zu DartPulse: Trainingsergebnisse und Liga-Einstufung (Bot Ø 65, Best of 5) |
 | `js/app.js` | Oberfläche |
 | `supabase/schema.sql` | Tabelle für Online-Konten |

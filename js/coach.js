@@ -46,6 +46,14 @@
       co: ['Zähle den Weg vor dem ersten Dart durch. Bei Fehlwurf sofort den neuen Weg rechnen.', 'Schwierige Reste lieber auf ein sicheres Doppel stellen als auf Risiko.'],
       coRnd: ['Neue Zahl, neuer Plan: Erst den Weg sagen, dann werfen.'],
       catch40: ['Mit 6 Darts kannst du dir einen sicheren Setup-Dart gönnen.'],
+      jdc: ['Bei den Doppeln zählt jeder einzelne Dart – nimm dir für jeden Zeit.'],
+      cricket: ['Triple zuerst: Ein T20 schließt die 20 mit einem Dart.'],
+      ladder: ['Rechne den Weg vor dem ersten Dart. Bei ungeraden Resten erst die Ungerade wegwerfen.'],
+      press: ['Druck ist Kopfsache: gleiche Routine wie beim ersten Doppel, auch bei Kette 7.'],
+      setup: ['Lieblings-Reste: 32, 40, 16 und 36. Stell dir lieber ein Doppel, das du oft triffst.'],
+      rndT: ['Erst Ziel ansagen, dann ausrichten, dann werfen – nicht hetzen.'],
+      nine: ['Rhythmus halten: 3 Darts, gleiches Tempo. Punkte gibt es für Konstanz.'],
+      bot: ['Spiel dein eigenes Spiel – der Bot wirft, du konzentrierst dich nur auf deine Aufnahme.'],
       test: ['Wirf den Test ganz normal – er soll deinen echten Stand zeigen.']
     }
   };
@@ -95,12 +103,19 @@
       case 'co': return { start: [41, 61, 81, 101, 121][lvl - 1], attempts: 10, darts: 9 };
       case 'coRnd': return lvl <= 2 ? { min: 41, max: 80, attempts: 10, darts: 9, rand: 'co' } : lvl <= 4 ? { min: 61, max: 100, attempts: 10, darts: 9, rand: 'co' } : { min: 101, max: 170, attempts: 10, darts: 9, rand: 'co' };
       case 'catch40': return { count: 10 };
+      case 'nine': return { legs: 3 };
+      case 'cricket': return { max: 20 };
+      case 'jdc': return {};
+      case 'rndT': return { count: 20, mix: lvl <= 2 ? 'S' : lvl <= 4 ? 'M' : 'T', rand: 'tgt' };
+      case 'press': return lvl <= 2 ? { count: 5, darts: 40, rand: 'dbl' } : { count: 10, darts: 60, rand: 'dbl' };
+      case 'setup': return lvl <= 3 ? { min: 41, max: 80, count: 15, rand: 'setup' } : { min: 61, max: 110, count: 15, rand: 'setup' };
+      case 'ladder': return lvl <= 2 ? { start: 2, darts: 6, lives: 3 } : lvl <= 4 ? { start: 41, darts: 6, lives: 3 } : { start: 81, darts: 9, lives: 3 };
     }
     return {};
   }
-  const POOL = { sc: ['sco', 'x01', 'bot'], tr: ['tre', 'treRot', 'shanghai', 'halve'], db: ['bob', 'dbl', 'dblOne'], co: ['co', 'coRnd', 'catch40'] };
+  const POOL = { sc: ['sco', 'x01', 'bot', 'nine'], tr: ['tre', 'treRot', 'shanghai', 'halve', 'cricket', 'rndT', 'jdc'], db: ['bob', 'dbl', 'dblOne', 'press'], co: ['co', 'coRnd', 'catch40', 'setup', 'ladder'] };
   const WARM = ['atc', 'bull', 'treRot'];
-  const MIN = { bot: 12, sco: 8, x01: 6, tre: 6, treRot: 6, atc: 6, bull: 5, shanghai: 8, halve: 8, bob: 10, dbl: 8, dblOne: 6, co: 12, coRnd: 10, catch40: 10 };
+  const MIN = { nine: 12, cricket: 8, rndT: 5, jdc: 10, press: 6, setup: 5, ladder: 10, bot: 12, sco: 8, x01: 6, tre: 6, treRot: 6, atc: 6, bull: 5, shanghai: 8, halve: 8, bob: 10, dbl: 8, dblOne: 6, co: 12, coRnd: 10, catch40: 10 };
 
   function block(g, lvl, seed, why, sk) {
     const c = cfgFor(g, lvl, seed), goal = goalFor(g, c, lvl);
@@ -178,7 +193,7 @@
     const miss = a.n - a.onTarget, pats = [['left', a.left], ['right', a.right], ['high', a.high], ['low', a.low]].sort((x, y) => y[1] - x[1]);
     if (a.n >= 30 && pats[0][1] / Math.max(1, miss) >= 0.3) points.push(TIPS[pats[0][0]]);
     const dEntries = Object.entries(a.perDbl).filter(([, v]) => v.n >= 6).map(([k, v]) => ({ n: +k, q: v.h / v.n, c: v.n })).sort((x, y) => y.q - x.q);
-    if (dEntries.length >= 2) points.push(`Bestes Doppel: D${dEntries[0].n === 25 ? 'Bull' : dEntries[0].n} (${Math.round(dEntries[0].q * 100)} %). Schwächstes: D${dEntries.at(-1).n} (${Math.round(dEntries.at(-1).q * 100)} %). Stelle dir Checkouts bevorzugt auf dein bestes Doppel.`);
+    if (dEntries.length >= 2 && dEntries[0].q > 0 && dEntries[0].q > dEntries.at(-1).q) points.push(`Bestes Doppel: D${dEntries[0].n === 25 ? 'Bull' : dEntries[0].n} (${Math.round(dEntries[0].q * 100)} %). Schwächstes: D${dEntries.at(-1).n} (${Math.round(dEntries.at(-1).q * 100)} %). Stelle dir Checkouts bevorzugt auf dein bestes Doppel.`);
     if (cur.days < 3) points.push(`Du hast an ${cur.days} Tag${cur.days === 1 ? '' : 'en'} trainiert. Mehrere kurze Einheiten (20–30 Minuten) bringen mehr als eine lange.`);
     else points.push(`Gute Regelmäßigkeit: ${cur.days} Trainingstage. Halte das bei.`);
     return { cur, prev, rows, strong, weak, focus, points, a, dbl: dEntries };

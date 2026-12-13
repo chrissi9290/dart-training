@@ -237,6 +237,100 @@ window.DT = window.DT || {};
     res(s) { const won = s.legs[0] > s.legs[1], avg = s.pDarts ? +(s.pPts / s.pDarts * 3).toFixed(2) : 0; return { v: avg, won, txt: (won ? 'Sieg ' : 'Niederlage ') + s.legs[0] + ':' + s.legs[1] + ' · Ø ' + avg.toFixed(1) + ' · Bot Ø ' + s.c.avg } }
   };
 
+  /* JDC-Challenge: Shanghai 10–15, alle Doppel (je 1 Dart), Shanghai 15–20 */
+  const JDC = [10, 11, 12, 13, 14, 15].map(n => ['s', n]).concat(Array.from({ length: 20 }, (_, i) => ['d', i + 1]), [['d', 25]], [15, 16, 17, 18, 19, 20].map(n => ['s', n]));
+  G.jdc = {
+    name: 'JDC-Challenge', cat: 'tr', sk: 'tr', desc: 'Die Jugend-Trainingsrunde der JDC: Shanghai 10–15, jedes Doppel mit einem Dart, Shanghai 15–20.',
+    presets: [{ l: 'Standard', c: {} }], goals: [150, 250, 350, 500, 650],
+    init: c => ({ c, i: 0, k: 0, sc: 0, mk: 0, dh: 0, sh: 0, done: 0 }),
+    apply(s, d) {
+      const [t, n] = JDC[s.i];
+      if (t === 'd') { if (d.n === n && d.m === 2) { s.sc += 50; s.dh++ } s.i++; s.k = 0 }
+      else { s.k++; if (d.n === n) { s.sc += val(d); s.mk |= 1 << d.m } if (s.k === 3) { if ((s.mk & 14) === 14) { s.sc += 100; s.sh++ } s.mk = 0; s.k = 0; s.i++ } }
+      if (s.i >= JDC.length) s.done = 1;
+    },
+    view(s) { const [t, n] = JDC[Math.min(s.i, JDC.length - 1)], part = s.i < 6 ? 1 : s.i < 27 ? 2 : 3; return { t: t === 'd' ? (n === 25 ? 'Bull' : 'D' + n) : n, sub: ['', 'Teil 1 · Shanghai 10–15', 'Teil 2 · ein Dart pro Doppel (50 Punkte)', 'Teil 3 · Shanghai 15–20'][part], stats: [['Punkte', s.sc], ['Doppel', s.dh + '/21'], ['Feld', (s.i + 1) + '/' + JDC.length]], hl: t === 'd' ? { n, m: 2 } : { n, m: 0 } } },
+    res: s => ({ v: s.sc, txt: s.sc + ' Punkte · ' + s.dh + '/21 Doppel' + (s.sh ? ' · ' + s.sh + '× Shanghai' : '') })
+  };
+
+  /* Cricket-Training: 20–15 und Bull schließen, Marks pro Runde */
+  const CR = [20, 19, 18, 17, 16, 15, 25];
+  G.cricket = {
+    name: 'Cricket-Training', cat: 'tr', sk: 'tr', desc: 'Schließe 20 bis 15 und Bull (je 3 Marks). Gemessen wird Marks pro Runde (MPR).',
+    presets: [{ l: 'Solo', c: { max: 20 } }], goals: [0.8, 1.2, 1.6, 2.1, 2.7],
+    init: c => ({ c, mk: Object.fromEntries(CR.map(n => [n, 0])), k: 0, marks: 0, done: 0 }),
+    apply(s, d) { s.k++; if (CR.includes(d.n) && d.m) { const add = Math.min(d.m, 3 - s.mk[d.n]); s.mk[d.n] += add; s.marks += add } if (CR.every(n => s.mk[n] >= 3) || s.k >= s.c.max * 3) s.done = 1 },
+    view(s) { const open = CR.find(n => s.mk[n] < 3) || 25; return { t: open === 25 ? 'Bull' : open, sub: 'Offen: ' + CR.filter(n => s.mk[n] < 3).map(n => (n === 25 ? 'B' : n) + '(' + (3 - s.mk[n]) + ')').join(' '), stats: [['MPR', s.k ? (s.marks / Math.ceil(s.k / 3)).toFixed(2) : '–'], ['Marks', s.marks + '/21'], ['Runde', Math.ceil((s.k + 1) / 3) + '/' + s.c.max]], hl: open === 25 ? { n: 25, m: 0 } : { n: open, m: 3 } } },
+    res: s => { const r = Math.ceil(s.k / 3), mpr = +(s.marks / r).toFixed(2); return { v: mpr, txt: 'MPR ' + mpr.toFixed(2) + ' · ' + s.marks + '/21 Marks in ' + r + ' Runden' } }
+  };
+
+  /* 170-Leiter: Checkouts aufsteigend, 3 Leben */
+  G.ladder = {
+    name: '170-Leiter', cat: 'co', sk: 'co', desc: 'Checkouts der Reihe nach aufwärts bis 170. Jeder Fehlversuch kostet ein Leben – wie weit kommst du?',
+    presets: [{ l: 'ab 2', c: { start: 2, darts: 6, lives: 3 } }, { l: 'ab 41', c: { start: 41, darts: 6, lives: 3 } }, { l: 'ab 81', c: { start: 81, darts: 9, lives: 3 } }],
+    goalFn: (c, i) => c.start + [8, 18, 30, 45, 65][i],
+    init: c => ({ c, tgt: c.start, rem: c.start, vs: c.start, k: 0, lives: c.lives, best: 0, done: 0 }),
+    apply(s, d) {
+      const r = x01(s, d), fin = r === 'out';
+      if (fin || s.k >= s.c.darts) {
+        if (fin) { s.best = s.tgt; do s.tgt++; while (BOGEY.includes(s.tgt)); } else s.lives--;
+        if (s.lives <= 0 || s.tgt > 170) s.done = 1; s.rem = s.vs = s.tgt; s.k = 0;
+      }
+    },
+    view(s) { const h = coHint(s.rem, s.k); return { t: s.rem, sub: 'Stufe ' + s.tgt + ' · ' + s.c.darts + ' Darts' + (h.txt ? ' · ' + h.txt : ''), stats: [['Leben', '♥'.repeat(Math.max(0, s.lives)) || '–'], ['Darts übrig', s.c.darts - s.k], ['Höchstes', s.best || '–']], hl: h.hl } },
+    res: s => ({ v: s.best || s.c.start - 1, txt: s.best ? 'bis ' + s.best + ' gecheckt' : 'kein Checkout' })
+  };
+
+  /* Druck-Doppel: ein Dart pro Doppel, Fehler = zurück auf Anfang */
+  G.press = {
+    name: 'Druck-Doppel', cat: 'db', sk: 'db', desc: 'Eine Kette von Doppeln mit je einem Dart. Ein Fehler und du fängst von vorne an.',
+    presets: [{ l: '5er-Kette', c: { count: 5, darts: 40, rand: 'dbl' } }, { l: '10er-Kette', c: { count: 10, darts: 60, rand: 'dbl' } }],
+    goalFn: (c, i) => c.count === 5 ? [1, 2, 3, 4, 5][i] : [2, 3, 4, 6, 8][i],
+    init: c => ({ c, i: 0, k: 0, best: 0, done: 0 }),
+    apply(s, d) { const t = s.c.list[s.i]; s.k++; if (d.m === 2 && d.n === t) { s.i++; s.best = Math.max(s.best, s.i) } else s.i = 0; if (s.i >= s.c.list.length || s.k >= s.c.darts) s.done = 1 },
+    view(s) { const t = s.c.list[Math.min(s.i, s.c.list.length - 1)]; return { t: t === 25 ? 'Bull' : 'D' + t, sub: 'Kette ' + s.i + '/' + s.c.list.length + ' · ein Dart pro Doppel', stats: [['Beste Kette', s.best], ['Darts übrig', s.c.darts - s.k], ['Ziel', s.c.list.length]], hl: { n: t, m: 2 } } },
+    res: s => ({ v: s.best, txt: s.best >= s.c.list.length ? 'Kette komplett in ' + s.k + ' Darts!' : 'Beste Kette ' + s.best + '/' + s.c.list.length })
+  };
+
+  /* Setup-Training: mit einem Dart ein gutes Doppel stellen */
+  const GOOD = v => v === 50 || (v >= 2 && v <= 40 && v % 2 === 0);
+  G.setup = {
+    name: 'Setup-Training', cat: 'co', sk: 'co', desc: 'Ein Restwert, ein Dart: Stell dir ein Doppel (gerader Rest bis 40 oder Bull).',
+    presets: [{ l: '41–80', c: { min: 41, max: 80, count: 15, rand: 'setup' } }, { l: '61–110', c: { min: 61, max: 110, count: 15, rand: 'setup' } }],
+    goals: [30, 45, 60, 75, 85],
+    init: c => ({ c, i: 0, ok: 0, last: null, done: 0 }),
+    apply(s, d) { const r = s.c.list[s.i] - val(d); const good = GOOD(r); if (good) s.ok++; s.last = { v: s.c.list[s.i], r, good }; s.i++; if (s.i >= s.c.list.length) s.done = 1 },
+    view(s) { const v = s.c.list[Math.min(s.i, s.c.list.length - 1)], l = s.last; return { t: v, sub: 'Rest ' + v + ' · ein Dart', note: l ? (l.good ? '✓ ' + l.v + ' → Rest ' + l.r + ' – gut gestellt' : '✗ ' + l.v + ' → Rest ' + l.r + ' – kein Doppel') : '', stats: [['Gestellt', s.ok], ['Quote', pct(s.ok, s.i) + ' %'], ['Wurf', Math.min(s.i + 1, s.c.list.length) + '/' + s.c.list.length]], hl: null } },
+    res: s => ({ v: pct(s.ok, s.i), txt: s.ok + '/' + s.i + ' gut gestellt · ' + pct(s.ok, s.i) + ' %' })
+  };
+
+  /* Zufalls-Ziele: ein Dart pro ausgerufenem Feld */
+  G.rndT = {
+    name: 'Zufalls-Ziele', cat: 'tr', sk: 'tr', desc: 'Die Seite ruft ein Feld aus, du hast einen Dart. Schnell umschalten, sauber treffen.',
+    presets: [{ l: 'Singles', c: { count: 20, mix: 'S', rand: 'tgt' } }, { l: 'Gemischt', c: { count: 20, mix: 'M', rand: 'tgt' } }, { l: 'Triples', c: { count: 20, mix: 'T', rand: 'tgt' } }],
+    goalsBy: { S: [30, 40, 50, 60, 70], M: [10, 18, 26, 35, 45], T: [4, 8, 12, 17, 22] },
+    init: c => ({ c, i: 0, h: 0, done: 0 }),
+    apply(s, d) { const t = s.c.list[s.i]; if (d.n === t.n && (t.m === 1 ? d.m >= 1 : d.m === t.m)) s.h++; s.i++; if (s.i >= s.c.list.length) s.done = 1 },
+    view(s) { const t = s.c.list[Math.min(s.i, s.c.list.length - 1)]; return { t: nm(t), sub: 'Ein Dart · Singles zählen auch als Double/Triple', stats: [['Treffer', s.h], ['Quote', pct(s.h, s.i) + ' %'], ['Ziel', Math.min(s.i + 1, s.c.list.length) + '/' + s.c.list.length]], hl: { n: t.n, m: t.m === 1 ? 0 : t.m } } },
+    res: s => ({ v: pct(s.h, s.i), txt: s.h + '/' + s.i + ' getroffen · ' + pct(s.h, s.i) + ' %' })
+  };
+
+  /* 9-Darter-Jagd: 501 mit Punkten für starke Aufnahmen und kurze Legs */
+  const visitPts = v => v === 180 ? 10 : v >= 171 ? 8 : v >= 140 ? 4 : v >= 100 ? 2 : 0;
+  const legPts = k => k <= 9 ? 50 : k <= 12 ? 20 : k <= 15 ? 10 : k <= 18 ? 5 : 0;
+  G.nine = {
+    name: '9-Darter-Jagd', cat: 'sc', sk: 'sc', desc: '501 auf Punkte: 180 = 10, 171+ = 8, 140+ = 4, 100+ = 2. Bonus für Legs in 9, 12, 15 oder 18 Darts.',
+    presets: [{ l: '3 Legs', c: { legs: 3 } }, { l: '5 Legs', c: { legs: 5 } }], goals: [6, 14, 26, 42, 65],
+    init: c => ({ c, leg: 0, rem: 501, vs: 501, k: 0, pts: 0, last: 0, best: 0, done: 0 }),
+    apply(s, d) {
+      const before = s.k % 3 === 0 ? s.rem : s.vs, r = x01(s, d);
+      if (r === 'out' || s.k % 3 === 0) { const v = r === 'bust' ? 0 : before - s.rem; s.last = v; s.pts += visitPts(v) }
+      if (r === 'out') { const lp = legPts(s.k); s.pts += lp; s.best = s.best ? Math.min(s.best, s.k) : s.k; s.leg++; s.rem = s.vs = 501; s.k = 0; if (s.leg >= s.c.legs) s.done = 1 }
+    },
+    view(s) { const h = s.rem <= 170 ? coHint(s.rem, s.k) : { hl: { n: 20, m: 3 }, txt: '' }; return { t: s.rem, sub: 'Leg ' + (s.leg + 1) + '/' + s.c.legs + ' · Dart ' + s.k + (h.txt ? ' · ' + h.txt : ''), stats: [['Punkte', s.pts], ['Letzte', s.last], ['Bestes Leg', s.best ? s.best + ' D' : '–']], hl: h.hl } },
+    res: s => ({ v: s.pts, txt: s.pts + ' Punkte · bestes Leg ' + s.best + ' Darts' })
+  };
+
   /* Einstufungstest */
   const TEST = [['sco', { visits: 5 }], ['tre', { num: 20, darts: 9 }], ['dbl', { list: [20, 16, 8, 10, 18, 12] }], ['co', { list: [40, 32, 36], attempts: 3, darts: 6 }]];
   const lvOf = (x, th) => 1 + th.filter(t => x >= t).length;
@@ -256,13 +350,16 @@ window.DT = window.DT || {};
   const prep = c => {
     c = JSON.parse(JSON.stringify(c));
     if (c.rand === 'dbl' && !c.list) c.list = Array.from({ length: c.count }, () => { const r = 1 + Math.floor(Math.random() * 21); return r > 20 ? 25 : r });
+    if (c.rand === 'setup' && !c.list) { const L = []; while (L.length < c.count) { const v = c.min + Math.floor(Math.random() * (c.max - c.min + 1)); if (!GOOD(v) && ALL.some(x => GOOD(v - val(x)))) L.push(v) } c.list = L }
+    if (c.rand === 'tgt' && !c.list) c.list = Array.from({ length: c.count }, () => { const n = 1 + Math.floor(Math.random() * 20), m = c.mix === 'S' ? 1 : c.mix === 'T' ? 3 : [1, 1, 2, 3][Math.floor(Math.random() * 4)]; return { n, m } });
     if (c.rand === 'seed' && !c.seed) c.seed = 1 + Math.floor(Math.random() * 2e9);
     if (c.rand === 'co' && !c.list) { const L = []; while (L.length < c.attempts) { const v = c.min + Math.floor(Math.random() * (c.max - c.min + 1)); if (!BOGEY.includes(v)) L.push(v) } c.list = L }
     return c;
   };
   const goalFor = (g, c, lvl) => {
     const G0 = G[g]; if (!G0) return null; const i = Math.max(1, Math.min(5, lvl || 2)) - 1;
-    if (G0.goalsBy) { const key = g === 'atc' ? c.mode : c.rounds; return G0.goalsBy[key] ? G0.goalsBy[key][i] : null }
+    if (G0.goalFn) return G0.goalFn(c, i);
+    if (G0.goalsBy) { const key = g === 'atc' ? c.mode : g === 'rndT' ? c.mix : c.rounds; return G0.goalsBy[key] ? G0.goalsBy[key][i] : null }
     return G0.goals ? G0.goals[i] : null;
   };
 

@@ -40,8 +40,8 @@
     ['bot', 'Bot-Gegner', '501 gegen einen Computer von Ø 40 bis Ø 90 – mit denselben Stärken wie in DartPulse.'],
     ['chart', 'Fortschrittskurven', 'Schnitt, Triple-, Doppel- und Checkout-Quote über Wochen und Monate.'],
     ['plug', 'Autodarts direkt', 'Verbindung über die IP deines Board-Managers – ohne Erweiterung.'],
-    ['target', '16 Trainings', 'Scoring, Treble, Doppel, Checkout, Shanghai, Halve-It, Catch 40, 501 und mehr.'],
-    ['cal', 'Einstufung & Plan', 'Ein Test zum Start, danach passt sich jedes Ziel automatisch an.'],
+    ['target', '23 Trainings', 'JDC-Challenge, Cricket, 170-Leiter, Druck-Doppel, Setup-Training, 9-Darter-Jagd, Bob\'s 27 und mehr.'],
+    ['cal', 'Aufgaben & Ranglisten', 'Tages- und Wochen-Aufgaben mit Erfahrungspunkten, Level und eine Wochen-Challenge gegen alle.'],
     ['link', 'Mit DartPulse verbunden', 'Ergebnisse und dein Einstufungsspiel landen direkt in deiner Liga.']];
   $('#featGrid').innerHTML = FEAT.map(([i, t, d, w]) => `<div class="card${w ? ' ' + w : ''}"><div class="ico"><svg viewBox="0 0 24 24">${ICO[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test').map(k => `<span>${esc(G[k].name)}</span>`).join('');
@@ -105,7 +105,8 @@
   const bindStarts = root => root.querySelectorAll('[data-start]').forEach(b => b.onclick = () => { const x = JSON.parse(b.dataset.start); start(x.g, x.c, x) });
   const dayStreak = p => { const days = new Set(p.hist.map(h => C.dayKey(h.d))); let n = 0, t = Date.now(); if (!days.has(C.dayKey(t))) t -= C.DAY; while (days.has(C.dayKey(t))) { n++; t -= C.DAY } return n };
   const renderDash = () => {
-    const p = P(), plan = C.dailyPlan(p); save();
+    const p = P(), plan = C.dailyPlan(p); DT.Tasks.check(p); save();
+    const lvI = DT.Tasks.level(p), TL = DT.Tasks.list(p), ch = challenge();
     const done = (p.planDone || {})[plan.date] || [], lv = C.levels(p), rep = C.weeklyReport(p);
     const next = plan.blocks.findIndex((b, i) => !done.includes(i));
     const wd = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -113,7 +114,7 @@
     const mx = Math.max(30, ...days.map(d => d.v));
     const tip = rep.points[1] || rep.points[0] || C.TIPS.routine[new Date().getDate() % C.TIPS.routine.length];
     const lastRep = (p.reports || []).at(-1);
-    $('#dash').innerHTML = `<div class="hello"><div><p class="mut">${esc(wd)}</p><h2>Hallo, ${esc(p.name)}</h2></div>
+    $('#dash').innerHTML = `<div class="hello"><div><p class="mut">${esc(wd)}</p><h2>Hallo, ${esc(p.name)}</h2><div class="row" style="margin-top:10px"><span class="tag b">Level ${lvI.lvl} · ${esc(lvI.title)}</span><span class="note">${lvI.xp} XP · noch ${lvI.next} bis Level ${lvI.lvl + 1}</span></div></div>
       ${next >= 0 ? `<button class="btn" id="goNext">${done.length ? 'Weiter mit Übung ' + (next + 1) : 'Tagesplan starten'}</button>` : '<span class="tag g">Tagesplan erledigt</span>'}</div>
       ${!p.lv ? `<div class="band" style="margin-bottom:18px"><h2 style="margin:0">Mach zuerst den Einstufungstest</h2><p>Rund 50 Darts in vier Teilen. Danach kennt der Coach deinen Stand und setzt passende Ziele.</p><button class="btn" ${startBtn('test', {})}>Einstufungstest starten</button></div>` : ''}
       <div class="grid g4" style="margin-bottom:14px">
@@ -128,6 +129,10 @@
         </div>
         <div class="grid">
           <div class="card tipcard"><span class="tag">Coach-Tipp</span><p style="margin-top:10px">${esc(tip)}</p>${lastRep && lastRep.changes && lastRep.changes.length ? `<p class="note" style="margin-top:10px">Letzte Wochenanpassung: ${esc(lastRep.changes.join(', '))}</p>` : ''}<div class="row" style="margin-top:12px"><a class="btn2 sm" href="#coach">Zum Coach</a></div></div>
+          <div class="card"><div class="row" style="justify-content:space-between"><h3>Aufgaben</h3><span class="tag b">+XP</span></div>
+            ${[['Heute', TL.daily], ['Diese Woche', TL.weekly]].map(([h, arr]) => `<p class="eyebrow" style="margin:14px 0 4px">${h}</p>${arr.map(t => `<div class="lvl" style="grid-template-columns:minmax(0,1fr) 5.5em"><span>${t.done ? '✓ ' : ''}${esc(t.txt)} <small class="mut">+${t.xp} XP</small><div class="bar" style="margin-top:6px"><i style="width:${Math.round(t.have / t.goal * 100)}%"></i></div></span><span>${t.have}/${t.goal}</span></div>`).join('')}`).join('')}</div>
+          <div class="card tipcard"><span class="tag">Wochen-Challenge</span><h3 style="margin-top:10px">${esc(G[ch.g].name)} · ${esc(ch.v)}</h3><p class="note" style="margin-top:6px">Alle ArrowMind-Spieler, eine Übung, eine Woche. Dein bestes Ergebnis zählt.</p>
+            <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button><a class="btn2 sm" href="#statistik">Rangliste</a></div></div>
           ${dpCard()}
           <div class="card"><h3>Deine Stufen</h3>${Object.keys(SK).map(k => `<div class="lvl"><span>${SK[k]}</span><div class="bar"><i style="width:${lv[k] * 20}%"></i></div><span>${lv[k]}/5</span></div>`).join('')}${!p.lv ? '<p class="note">Vorläufig – nach dem Test genau.</p>' : ''}</div>
           <div class="card"><h3>Letzte 7 Tage</h3><div class="days">${days.map(d => `<div><i style="height:${Math.max(3, d.v / mx * 100)}%"></i>${d.l}</div>`).join('')}</div></div>
@@ -152,18 +157,31 @@
   const throwD = d => {
     if (!cur || cur.s.done) return;
     if (d.n === 25 && d.m === 3) d.m = 2;
-    const aim = G[cur.g].view(cur.s).hl;
+    const v0 = G[cur.g].view(cur.s), aim = v0.hl, V = DT.Voice;
     cur.th.push(d); const xy = toMM(d); cur.log.push([Date.now(), aim ? aim.n : -1, aim ? aim.m : 0, d.n, d.m, d.b === 'o' ? 1 : d.b === 'i' ? 2 : 0].concat(xy || []));
     G[cur.g].apply(cur.s, d); mult = 1; flash(d);
-    if (cur.th.length % 3 === 0) { const t = C.liveTip(cur, cur.th.length / 3); if (t) cur.tip = t }
+    V.say(V.word(d));
+    if (cur.th.length % 3 === 0) { const t = C.liveTip(cur, cur.th.length / 3); if (t) { if (t.k === 'warn' && t.t !== (cur.tip || {}).t && V.tips()) V.say(t.t); cur.tip = t } }
     if (cur.s.done) finish();
+    else {
+      const v1 = G[cur.g].view(cur.s), X01 = ['x01', 'bot', 'nine', 'co', 'coRnd', 'catch40', 'ladder'].includes(cur.g);
+      const vEnd = cur.th.length % 3 === 0;
+      if (cur.g === 'sco' && vEnd) V.say(cur.th.slice(-3).reduce((a, x) => a + DT.val(x), 0));
+      if (cur.g === 'bot' && v1.note && v1.note !== v0.note) V.say('Bot ' + v1.note.replace(/^Bot: .* = /, '').replace(' (überworfen)', ', überworfen') + '. Du brauchst ' + v1.t);
+      else if (X01 && (vEnd || v1.t > v0.t)) V.say('Rest ' + v1.t);
+      else if (!X01 && cur.g !== 'sco' && String(v1.t) !== String(v0.t)) V.say(V.target(v1.t));
+    }
     if (view === 'training') renderGame();
   };
   const undo = () => { if (!cur || cur.s.done || !cur.th.length) return; cur.th.pop(); cur.log.pop(); replay(); renderGame() };
   const finish = () => {
     const p = P(), r = G[cur.g].res(cur.s), out = C.record(p, cur, r);
     p.darts = (p.darts || []).concat(cur.log).slice(-4000);
+    if (cur.g !== 'test') p.xp = (p.xp || 0) + 10;
+    const fresh = DT.Tasks.check(p); if (fresh.length) out.tasks = fresh;
     cur.r = r; cur.out = out; save();
+    DT.Voice.say(r.txt.split(' · ')[0]);
+    if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.sb.from('am_scores').insert({ name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()) }).then(({ error }) => { if (error) console.warn(error) });
     const L = DT.Link, c0 = cur;
     if (L && L.user) {
       (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
@@ -207,9 +225,10 @@
     const p = $('#panel'), g = G[cur.g];
     if (cur.s.done) {
       hl(null); setTimeout(() => document.querySelectorAll('#board .hit').forEach(e => e.classList.remove('hit')), 700); const r = cur.r, o = cur.out || {};
-      p.innerHTML = `<span class="gname">${esc(g.name)} – fertig</span><div class="big">${esc(r.txt.split(' · ')[0])}</div><p class="sub">${esc(r.txt)}${cur.goal != null ? ' · Ziel: ' + esc(goalText(cur.g, cur.goal)) : ''}</p>
+      p.innerHTML = `<span class="gname">${esc(g.name)} – fertig</span><div class="big"${r.txt.split(' · ')[0].length > 9 ? ' style="font-size:clamp(34px,5.4vw,60px)"' : ''}>${esc(r.txt.split(' · ')[0])}</div><p class="sub">${esc(r.txt)}${cur.goal != null ? ' · Ziel: ' + esc(goalText(cur.g, cur.goal)) : ''}</p>
         ${r.lv ? `<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(SK).map(k => `<div><b>${r.lv[k]}/5</b><span>${SK[k]}</span></div>`).join('')}</div>` : ''}
         ${o.msg ? `<div class="msg" style="margin-top:14px">${esc(o.msg)}</div>` : ''}
+        ${o.tasks ? `<div class="msg" style="margin-top:10px">Aufgabe geschafft: ${o.tasks.map(t => esc(t.txt) + ' (+' + t.xp + ' XP)').join(', ')}</div>` : ''}
         ${cur.dp ? `<div class="msg ${/DartPulse:/.test(cur.dp) ? 'e' : /Verbinde/.test(cur.dp) ? 'w' : ''}" style="margin-top:10px">${esc(cur.dp)}</div>` : ''}
         ${o.tip ? `<div class="live warn" style="margin-top:12px"><b>Coach</b><span>${esc(o.tip)}</span></div>` : ''}
         <div class="row" style="margin-top:16px">${cur.g !== 'test' ? '<button class="btn" id="again">Nochmal</button>' : ''}<button class="${cur.g === 'test' ? 'btn' : 'btn2'}" id="toDash">Zum Dashboard</button><button class="btn2" id="toLib">Andere Übung</button></div>`;
@@ -226,11 +245,45 @@
       <div class="stats">${v.stats.map(([k, x]) => `<div><b>${esc(x)}</b><span>${k}</span></div>`).join('')}</div>
       ${t ? `<div class="live ${t.k}"><b>Coach</b><span>${esc(t.t)}</span></div>` : ''}
       <div class="chips">${vis.map(d => `<span>${nm(d)}</span>`).join('')}</div>${keypad()}
-      <div class="row" style="margin-top:14px"><button class="btn2 sm" id="quit">Abbrechen</button></div>`;
+      <div class="row" style="margin-top:14px"><button class="btn2 sm" id="quit">Abbrechen</button>${DT.Voice.ok() ? `<button class="btn2 sm" id="voice" aria-pressed="${DT.Voice.on()}">Ansage ${DT.Voice.on() ? 'an' : 'aus'}</button>` : ''}</div>`;
+    const vb = $('#voice'); if (vb) vb.onclick = () => { DT.Voice.set(!DT.Voice.on()); renderGame() };
     p.querySelectorAll('[data-mult]').forEach(b => b.onclick = () => { mult = +b.dataset.mult; p.querySelectorAll('[data-mult]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.mult === mult)) });
     p.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = +b.dataset.k; throwD({ n, m: n === 0 ? 0 : n === 25 ? (mult > 1 ? 2 : 1) : mult }) });
     $('#undo').onclick = undo;
     let q = 0; $('#quit').onclick = () => { if (!q && cur.th.length) { q = 1; $('#quit').textContent = 'Wirklich abbrechen?'; return } cur = null; renderTraining() };
+  };
+
+  /* ---------- Ranglisten ---------- */
+  const variantOf = (g, c) => presetLabel(g, c).replace(/^ · /, '');
+  const CHAL = [['bob', 1], ['jdc', 0], ['cricket', 0], ['tre', 0], ['catch40', 0], ['shanghai', 0], ['halve', 0], ['atc', 1], ['nine', 0], ['x01', 0]];
+  const challenge = () => { const wk = DT.Tasks.weekKey(Date.now()), n = [...wk].reduce((a, c) => a + c.charCodeAt(0) * 7, 0), [g, i] = CHAL[n % CHAL.length], pr = G[g].presets[i]; return { g, c: pr.c, v: pr.l, wk } };
+  let lbTab = 'woche', lbGame = 'bob', lbVar = null;
+  const lbCard = () => {
+    if (!(S.user && S.user.cloud && S.sb)) return `<div class="card"><h3>Ranglisten</h3><p class="note" style="margin-top:8px">Ranglisten und die Wochen-Challenge gibt es mit einem Online-Konto. Melde dich ab und registriere dich mit E-Mail und Passwort – deine Daten kannst du vorher unter „Mehr“ kopieren und danach wieder einfügen.</p></div>`;
+    const ch = challenge();
+    if (lbTab === 'woche') { lbGame = ch.g; lbVar = ch.v }
+    const g = G[lbGame] ? lbGame : 'bob', vars = G[g].presets.map(x => x.l); if (!vars.includes(lbVar)) lbVar = vars[0];
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Ranglisten</h3><div class="tabs" style="margin:0;min-width:260px"><button aria-pressed="${lbTab === 'woche'}" data-lbt="woche">Wochen-Challenge</button><button aria-pressed="${lbTab === 'best'}" data-lbt="best">Bestenliste</button></div></div>
+      ${lbTab === 'woche' ? `<p style="margin-top:12px"><b>${esc(G[g].name)} · ${esc(lbVar)}</b> <span class="note">– diese Woche, bestes Ergebnis zählt</span></p><div class="row" style="margin-top:10px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button></div>`
+        : `<div class="cats" style="margin:14px 0 6px">${Object.keys(G).filter(k => k !== 'test').map(k => `<button class="sm" aria-pressed="${k === g}" data-lbg="${k}">${esc(G[k].name)}</button>`).join('')}</div>
+           ${vars.length > 1 ? `<div class="cats" style="margin:0 0 6px">${vars.map(v => `<button class="sm" aria-pressed="${v === lbVar}" data-lbv="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}`}
+      <div id="lbList" style="margin-top:12px"><p class="note">Lade Rangliste …</p></div></div>`;
+  };
+  const lbLoad = async () => {
+    const box = $('#lbList'); if (!box) return;
+    const g = lbTab === 'woche' ? challenge().g : lbGame, low = !!G[g].low;
+    let q = S.sb.from('am_scores').select('user_id,name,score,created_at').eq('game', g).eq('variant', lbVar || '');
+    if (lbTab === 'woche') q = q.eq('week', challenge().wk);
+    const { data, error } = await q.order('score', { ascending: low }).limit(400);
+    if (error) { box.innerHTML = `<div class="msg e">${esc(error.message)}</div>`; return }
+    const seen = new Set(), rows = (data || []).filter(r => !seen.has(r.user_id) && seen.add(r.user_id)).slice(0, 10);
+    box.innerHTML = rows.length ? `<table><thead><tr><th>Platz</th><th>Spieler</th><th>Ergebnis</th><th>Datum</th></tr></thead><tbody>${rows.map((r, i) => `<tr${r.user_id === S.user.id ? ' style="color:var(--red);font-weight:600"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td>${esc(fmtN(+r.score))}</td><td>${dDE(r.created_at)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Noch keine Einträge – sei der Erste!</p>';
+  };
+  const bindLb = root => {
+    root.querySelectorAll('[data-lbt]').forEach(b => b.onclick = () => { lbTab = b.dataset.lbt; if (lbTab === 'best') { lbGame = 'bob'; lbVar = null } renderStats() });
+    root.querySelectorAll('[data-lbg]').forEach(b => b.onclick = () => { lbGame = b.dataset.lbg; lbVar = null; renderStats() });
+    root.querySelectorAll('[data-lbv]').forEach(b => b.onclick = () => { lbVar = b.dataset.lbv; renderStats() });
+    bindStarts(root); lbLoad();
   };
 
   /* ---------- DartPulse ---------- */
@@ -352,16 +405,18 @@
   const fmtN = v => Number.isInteger(+v) ? v : (+v).toFixed(1);
   const renderStats = () => {
     const p = P(), h = p.hist;
-    if (!h.length) { $('#stats').innerHTML = '<h2>Statistik</h2><div class="card"><p class="mut">Noch keine Einheiten gespeichert. Starte mit dem Einstufungstest oder dem Tagesplan.</p><div class="row" style="margin-top:12px"><a class="btn" href="#dashboard">Zum Dashboard</a></div></div>'; return }
+    if (!h.length) { $('#stats').innerHTML = '<h2>Statistik</h2><div style="margin-bottom:16px">' + lbCard() + '</div><div class="card"><p class="mut">Noch keine Einheiten gespeichert. Starte mit dem Einstufungstest oder dem Tagesplan.</p><div class="row" style="margin-top:12px"><a class="btn" href="#dashboard">Zum Dashboard</a></div></div>'; bindLb($('#stats')); return }
     const by = {}; h.forEach(x => (by[x.g] = by[x.g] || []).push(x));
     const lv = C.levels(p);
     $('#stats').innerHTML = `<h2>Statistik</h2>
       <div class="grid g4" style="margin-bottom:14px"><div class="card kpi"><span class="num">${h.length}</span><span>Einheiten gesamt</span></div><div class="card kpi"><span class="num">${h.reduce((s, x) => s + (x.darts || 0), 0)}</span><span>Darts gesamt</span></div>${Object.keys(SK).slice(0, 2).map(k => `<div class="card kpi"><span class="num">${lv[k]}/5</span><span>${SK[k]}</span></div>`).join('')}</div>
+      <div style="margin-bottom:16px">${lbCard()}</div>
       <div style="margin-bottom:16px">${curveCard(p)}</div>
       <div class="grid g2">${Object.keys(by).map(g => { const a = by[g].slice(-10), low = !!(G[g] && G[g].low), mx = Math.max(...a.map(x => x.v), 1), best = fmtN(low ? Math.min(...by[g].map(x => x.v)) : Math.max(...by[g].map(x => x.v)));
         return `<div class="card gstat"><h3>${esc(G[g] ? G[g].name : g)}<small>${by[g].length}× · Bestwert ${esc(best)}</small></h3>${a.map(x => `<div class="hrow"><span>${dDE(x.d)}</span><div class="bar${low ? ' r' : ''}"><i style="width:${Math.max(2, x.v / mx * 100)}%"></i></div><span>${esc(fmtN(x.v))}</span></div>`).join('')}</div>` }).join('')}</div>
       <div class="card scroll" style="margin-top:14px"><h3>Letzte Einheiten</h3><table><thead><tr><th>Datum</th><th>Übung</th><th>Ergebnis</th><th>Ziel</th></tr></thead><tbody>${h.slice(-20).reverse().map(x => `<tr><td>${new Date(x.d).toLocaleDateString('de-DE')}</td><td>${esc(G[x.g] ? G[x.g].name : x.g)}</td><td>${esc(x.txt)}</td><td>${x.gr == null ? '–' : x.gr >= 1 ? '<span class="tag g">erreicht</span>' : Math.round(x.gr * 100) + ' %'}</td></tr>`).join('')}</tbody></table></div>`;
     $('#stats').querySelectorAll('[data-curve]').forEach(b => b.onclick = () => { curveSel = b.dataset.curve; renderStats() });
+    bindLb($('#stats'));
   };
 
   /* ---------- Einstellungen ---------- */
@@ -386,6 +441,9 @@
         <div class="card"><h3>Konto</h3><p class="note" style="margin-top:4px">${S.user.cloud ? 'Online-Konto: ' + esc(S.user.email) : 'Lokales Profil in diesem Browser'}</p>
           <label for="pname">Spielername</label><input id="pname" value="${esc(p.name)}">
           <div class="row" style="margin-top:12px"><button class="btn2" id="saveName">Speichern</button><a class="btn2" href="#abmelden">Abmelden</a></div></div>
+        <div class="card"><h3>Sprachansage</h3><p class="note" style="margin-top:4px">${DT.Voice.ok() ? 'Sagt Treffer, Restwerte, Ziele und den Bot an.' : 'Dein Browser unterstützt keine Sprachausgabe.'}</p>
+          <label class="check"><input type="checkbox" id="vOn" ${DT.Voice.on() ? 'checked' : ''}>Ansage im Training</label>
+          <label class="check"><input type="checkbox" id="vTips" ${DT.Voice.tips() ? 'checked' : ''}>Coach-Tipps vorlesen</label></div>
         <div class="card" id="dpBox"></div>
         <div class="card"><h3>Daten</h3><p class="note" style="margin-top:4px">Sichern oder auf ein anderes Gerät übertragen.</p>
           <div class="row" style="margin-top:12px"><button class="btn2" id="exp">Daten kopieren</button><button class="btn2" id="rst">Alle Daten löschen</button></div>
@@ -393,6 +451,7 @@
           <div class="row" style="margin-top:10px"><button class="btn2" id="impGo">Übernehmen</button></div><div id="dMsg" style="margin-top:10px"></div></div>
       </div></div>`;
     adUI(); dpBox();
+    $('#vOn').onchange = e => DT.Voice.set(e.target.checked); $('#vTips').onchange = e => DT.Voice.setTips(e.target.checked);
     $('#adGo').onclick = () => AD.connect($('#ip').value);
     $('#adStop').onclick = () => AD.disconnect();
     $('#saveName').onclick = () => { p.name = $('#pname').value.trim() || p.name; save(); $('#dMsg').innerHTML = '<div class="msg">Gespeichert.</div>' };
