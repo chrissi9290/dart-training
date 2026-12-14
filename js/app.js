@@ -44,10 +44,10 @@
     ['cal', 'Aufgaben & Ranglisten', 'Tages- und Wochen-Aufgaben mit Erfahrungspunkten, Level und eine Wochen-Challenge gegen alle.'],
     ['link', 'Mit DartPulse verbunden', 'Ergebnisse und dein Einstufungsspiel landen direkt in deiner Liga.']];
   $('#featGrid').innerHTML = FEAT.map(([i, t, d, w]) => `<div class="card${w ? ' ' + w : ''}"><div class="ico"><svg viewBox="0 0 24 24">${ICO[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
-  $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test').map(k => `<span>${esc(G[k].name)}</span>`).join('');
+  $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
   /* ---------- Navigation ---------- */
-  const PRIV = ['dashboard', 'training', 'verein', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
+  const PRIV = ['dashboard', 'training', 'spiel', 'verein', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
   const navRender = v => {
     const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['verein', 'Verein', 'club'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear']].concat(S.isAdmin ? [['admin', 'Admin', 'user']] : [], [['abmelden', 'Abmelden', 'out']]) : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
     const NI = { club: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
@@ -66,7 +66,7 @@
     view = h;
     document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + h));
     navRender(h);
-    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
+    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
 
@@ -221,8 +221,9 @@
     if (cur) { lib.hidden = true; gm.hidden = false; renderGame(); return }
     lib.hidden = false; gm.hidden = true;
     const lv = C.levels(P());
-    const keys = Object.keys(G).filter(k => cat === 'alle' || G[k].cat === cat);
+    const keys = Object.keys(G).filter(k => !G[k].hidden && (cat === 'alle' || G[k].cat === cat));
     lib.innerHTML = `<h2>Trainings</h2><p class="mut" style="margin:-6px 0 18px">Wähle eine Übung und Variante. Ziele richten sich nach deiner Stufe.</p>
+      <div class="card tipcard" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><span class="tag">Gegeneinander & im Team</span><h3 style="margin-top:10px">Match & Doppel-Training</h3><p class="note" style="margin-top:4px">501, 301, 170 und mehr – Einzel, Doppel oder gegen den Bot. Eingabe per Gesamtscore.</p></div><a class="btn" href="#spiel">${DT.Match.active() ? 'Laufendes Spiel fortsetzen' : 'Spiel starten'}</a></div></div>
       <div class="cats">${[['alle', 'Alle']].concat(Object.entries(CATS)).map(([k, l]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${l}</button>`).join('')}</div>
       <div class="grid g3">${keys.map(k => { const g = G[k]; return `<div class="card gcard"><span class="tag n" style="align-self:flex-start">${CATS[g.cat]}</span><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p>
         <div class="row">${g.presets.map(pr => { const gl = k === 'test' ? null : goalFor(k, pr.c, lv[g.sk]); return `<button class="btn2 sm" ${startBtn(k, pr.c)} title="${gl != null ? 'Ziel: ' + esc(goalText(k, gl)) : ''}">${esc(pr.l)}</button>` }).join('')}</div></div>` }).join('')}</div>`;
@@ -283,7 +284,7 @@
     const g = G[lbGame] ? lbGame : 'bob', vars = G[g].presets.map(x => x.l); if (!vars.includes(lbVar)) lbVar = vars[0];
     return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Ranglisten · ${esc(S.club.name)}</h3><div class="tabs" style="margin:0;min-width:260px"><button aria-pressed="${lbTab === 'woche'}" data-lbt="woche">Wochen-Challenge</button><button aria-pressed="${lbTab === 'best'}" data-lbt="best">Bestenliste</button></div></div>
       ${lbTab === 'woche' ? `<p style="margin-top:12px"><b>${esc(G[g].name)} · ${esc(lbVar)}</b> <span class="note">– diese Woche, bestes Ergebnis zählt</span></p><div class="row" style="margin-top:10px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button></div>`
-        : `<div class="cats" style="margin:14px 0 6px">${Object.keys(G).filter(k => k !== 'test').map(k => `<button class="sm" aria-pressed="${k === g}" data-lbg="${k}">${esc(G[k].name)}</button>`).join('')}</div>
+        : `<div class="cats" style="margin:14px 0 6px">${Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).map(k => `<button class="sm" aria-pressed="${k === g}" data-lbg="${k}">${esc(G[k].name)}</button>`).join('')}</div>
            ${vars.length > 1 ? `<div class="cats" style="margin:0 0 6px">${vars.map(v => `<button class="sm" aria-pressed="${v === lbVar}" data-lbv="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}`}
       <div id="lbList" style="margin-top:12px"><p class="note">Lade Rangliste …</p></div></div>`;
   };
@@ -346,7 +347,7 @@
   /* ---------- Fortschrittskurven ---------- */
   let curveSel = 'sc';
   const MET = {
-    sc: { l: 'Scoring-Schnitt', u: '', games: ['sco', 'x01', 'bot', 'test'], f: h => { const m = /Ø ([\d.]+)/.exec(h.txt || ''); return m ? +m[1] : null } },
+    sc: { l: 'Scoring-Schnitt', u: '', games: ['sco', 'x01', 'bot', 'test', 'match'], f: h => { const m = /Ø ([\d.]+)/.exec(h.txt || ''); return m ? +m[1] : null } },
     tr: { l: 'Triple-Quote', u: ' %', games: ['tre', 'treRot'], f: h => h.v },
     db: { l: 'Doppel-Quote', u: ' %', games: ['dbl', 'dblOne'], f: h => h.v },
     co: { l: 'Checkout-Quote', u: ' %', games: ['co', 'coRnd'], f: h => h.v * 10 }

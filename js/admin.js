@@ -92,7 +92,7 @@
   }
 
   function einstellungen(box, root) {
-    const st = S.site, games = Object.keys(DT.G).filter(k => k !== 'test');
+    const st = S.site, games = Object.keys(DT.G).filter(k => k !== 'test' && !DT.G[k].hidden);
     box.innerHTML = `<div class="grid g2"><form class="card" id="fs"><h3>Seite</h3>
         <label for="sn">Hinweis-Banner für alle (leer = aus)</label><textarea id="sn" maxlength="300" placeholder="z. B. Am Samstag Wartung von 10–11 Uhr">${esc(st.notice)}</textarea>
         <label class="check"><input type="checkbox" id="sr"${st.registration ? ' checked' : ''}>Neue Registrierungen erlauben</label>

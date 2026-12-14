@@ -5,7 +5,7 @@
   const ago = t => { if (!t) return '–'; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen' };
   const ROLE = { owner: 'Gründer', trainer: 'Trainer', player: 'Spieler' };
   const SEL = 'width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter';
-  const gameOpts = sel => Object.keys(G).filter(k => k !== 'test').flatMap(g => G[g].presets.map((p, i) => `<option value="${g}|${i}"${sel === g + '|' + i ? ' selected' : ''}>${esc(G[g].name)} · ${esc(p.l)}</option>`)).join('');
+  const gameOpts = sel => Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).flatMap(g => G[g].presets.map((p, i) => `<option value="${g}|${i}"${sel === g + '|' + i ? ' selected' : ''}>${esc(G[g].name)} · ${esc(p.l)}</option>`)).join('');
   const joinLink = code => location.origin + location.pathname + '?verein=' + encodeURIComponent(code);
 
   let members = [], stats = {}, plans = [], viewUser = null, msg = '', draft = [];
@@ -46,6 +46,7 @@
           ${tr ? planEditor() : ''}
         </div>
         <div class="grid">
+          <div id="clubMatches"></div>
           ${memberCard(tr)}
           ${planList(tr)}
           ${tr ? clubSettings(c) : ''}
@@ -53,6 +54,7 @@
       </div>`;
     msg = '';
     bind(el);
+    DT.Match.clubCard().then(h => { const b = el.querySelector('#clubMatches'); if (b) b.innerHTML = h }).catch(() => {});
   }
 
   function renderNoClub(el) {
@@ -126,7 +128,7 @@
     return `<form class="card" id="fClub"><h3>Verein</h3>
       <label for="vn">Name</label><input id="vn" maxlength="60" value="${esc(c.name)}" required>
       <label for="vc">Ort</label><input id="vc" maxlength="60" value="${esc(c.city || '')}">
-      <label for="vch">Wochen-Challenge im Verein</label><select id="vch" style="${SEL}"><option value="">Automatisch (jede Woche eine andere)</option>${Object.keys(G).filter(k => k !== 'test').flatMap(g => G[g].presets.map(p => `<option value="${g}|${esc(p.l)}"${ch === g + '|' + p.l ? ' selected' : ''}>${esc(G[g].name)} · ${esc(p.l)}</option>`)).join('')}</select>
+      <label for="vch">Wochen-Challenge im Verein</label><select id="vch" style="${SEL}"><option value="">Automatisch (jede Woche eine andere)</option>${Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).flatMap(g => G[g].presets.map(p => `<option value="${g}|${esc(p.l)}"${ch === g + '|' + p.l ? ' selected' : ''}>${esc(G[g].name)} · ${esc(p.l)}</option>`)).join('')}</select>
       <div id="vErr" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn" type="submit">Speichern</button></div></form>`;
   }
 

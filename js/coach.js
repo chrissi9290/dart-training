@@ -220,7 +220,7 @@
   /* Zusammenfassung für die KI */
   function summary(P) {
     const rep = weeklyReport(P), last = P.hist.slice(-30).map(x => ({ spiel: G[x.g] ? G[x.g].name : x.g, datum: dayKey(x.d), ergebnis: x.txt, zielerreichung: x.gr != null ? Math.round(x.gr * 100) + '%' : null }));
-    return { name: P.name, stufen: levels(P), wochenfokus: P.weekFocus ? SK[P.weekFocus] : null, diese_woche: rep.cur, letzte_woche: rep.prev, wurfbild: { analysierte_darts: rep.a.n, links: rep.a.left, rechts: rep.a.right, zu_hoch: rep.a.high, zu_tief: rep.a.low, triple_quote: pct(rep.a.tre.h, rep.a.tre.n), doppel_quote: pct(rep.a.dbl.h, rep.a.dbl.n), doppel: rep.dbl.map(d => ({ doppel: d.n, quote: Math.round(d.q * 100), darts: d.c })) }, letzte_einheiten: last, uebungen: Object.keys(G).filter(k => k !== 'test').map(k => G[k].name) };
+    return { name: P.name, stufen: levels(P), wochenfokus: P.weekFocus ? SK[P.weekFocus] : null, diese_woche: rep.cur, letzte_woche: rep.prev, wurfbild: { analysierte_darts: rep.a.n, links: rep.a.left, rechts: rep.a.right, zu_hoch: rep.a.high, zu_tief: rep.a.low, triple_quote: pct(rep.a.tre.h, rep.a.tre.n), doppel_quote: pct(rep.a.dbl.h, rep.a.dbl.n), doppel: rep.dbl.map(d => ({ doppel: d.n, quote: Math.round(d.q * 100), darts: d.c })) }, letzte_einheiten: last, uebungen: Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).map(k => G[k].name) };
   }
   async function askAI(P, kind, question) {
     const sb = DT.Store && DT.Store.sb;

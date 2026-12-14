@@ -331,6 +331,10 @@ window.DT = window.DT || {};
     res: s => ({ v: s.pts, txt: s.pts + ' Punkte · bestes Leg ' + s.best + ' Darts' })
   };
 
+  /* Platzhalter für Matches und Doppel-Trainings (Eingabe per Gesamtscore, eigene Seite) */
+  G.match = { name: 'Match', cat: 'hidden', hidden: true, presets: [] };
+  G.team = { name: 'Doppel-Training', cat: 'hidden', hidden: true, presets: [] };
+
   /* Einstufungstest */
   const TEST = [['sco', { visits: 5 }], ['tre', { num: 20, darts: 9 }], ['dbl', { list: [20, 16, 8, 10, 18, 12] }], ['co', { list: [40, 32, 36], attempts: 3, darts: 6 }]];
   const lvOf = (x, th) => 1 + th.filter(t => x >= t).length;
@@ -363,5 +367,17 @@ window.DT = window.DT || {};
     return G0.goals ? G0.goals[i] : null;
   };
 
-  Object.assign(DT, { segmentAt, aimPoint, G, ORDER, val, nm, pct, SK, route, prep, goalFor, CATS: { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout', test: 'Test' } });
+  /* Bot-Aufnahme für Matches mit Gesamtscore (Double-Out) */
+  const botScore = (rem, sigma, seed) => {
+    const R = rng(seed), start = rem; let r = rem, n = 0;
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = aimPoint(chooseTarget(r, 3 - i)), d = segmentAt(x + gauss(R) * sigma, y + gauss(R) * sigma); n++;
+      const nr = r - val(d);
+      if (nr < 0 || nr === 1 || (nr === 0 && d.m !== 2)) return { score: 0, darts: 3, bust: true, out: false };
+      r = nr; if (nr === 0) return { score: start, darts: n, out: true };
+    }
+    return { score: start - r, darts: 3, out: false };
+  };
+  const BOTLV = LEVELS;
+  Object.assign(DT, { botScore, BOTLV, segmentAt, aimPoint, G, ORDER, val, nm, pct, SK, route, prep, goalFor, CATS: { sc: 'Scoring', tr: 'Treffsicherheit', db: 'Doppel', co: 'Checkout', test: 'Test' } });
 })();
