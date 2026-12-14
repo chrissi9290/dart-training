@@ -47,10 +47,10 @@
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test').map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
   /* ---------- Navigation ---------- */
-  const PRIV = ['dashboard', 'training', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
+  const PRIV = ['dashboard', 'training', 'verein', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
   const navRender = v => {
-    const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear']].concat(S.isAdmin ? [['admin', 'Admin', 'user']] : [], [['abmelden', 'Abmelden', 'out']]) : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
-    const NI = { home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
+    const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['verein', 'Verein', 'club'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear']].concat(S.isAdmin ? [['admin', 'Admin', 'user']] : [], [['abmelden', 'Abmelden', 'out']]) : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
+    const NI = { club: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
     $('#nav').innerHTML = items.map(([h, l, ic]) => `<a href="#${h}"${h === v ? ' aria-current="page"' : ''}${h === 'abmelden' || h === 'admin' ? ' class="x"' : ''}><svg viewBox="0 0 24 24">${NI[ic] || ICO[ic] || ''}</svg>${l}</a>`).join('');
     document.body.classList.toggle('auth', !!S.user);
     const cta = S.user ? '#dashboard' : '#login';['#heroCta', '#bandCta'].forEach(s => $(s).setAttribute('href', cta));
@@ -66,7 +66,7 @@
     view = h;
     document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + h));
     navRender(h);
-    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
+    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
 
@@ -80,6 +80,7 @@
     if (!S.site.registration) authTab = 'in';
     $('#authBox').innerHTML = cloud ? `${!S.site.registration ? '<p class="note" style="margin-bottom:8px">Neue Registrierungen sind gerade geschlossen.</p>' : ''}<div class="tabs"${!S.site.registration ? ' hidden' : ''}><button aria-pressed="${authTab === 'in'}" data-tab="in">Anmelden</button><button aria-pressed="${authTab === 'up'}" data-tab="up">Registrieren</button></div>
       <form id="fCloud">${authTab === 'up' ? '<label for="cname">Spielername</label><input id="cname" autocomplete="nickname" required>' : ''}
+      ${authTab === 'up' ? '<label for="ccode">Vereinscode <span class="mut" style="font-weight:400">(optional)</span></label><input id="ccode" maxlength="8" autocomplete="off" style="text-transform:uppercase" value="' + esc(pendingCode()) + '">' : ''}
       <label for="cmail">E-Mail</label><input id="cmail" type="email" autocomplete="email" required>
       <label for="cpw">Passwort</label><input id="cpw" type="password" autocomplete="${authTab === 'up' ? 'new-password' : 'current-password'}" minlength="6" required>
       <div id="aerr" style="margin-top:12px"></div>
@@ -92,14 +93,16 @@
     const f = $('#fCloud'); if (f) f.onsubmit = async e => {
       e.preventDefault(); const er = $('#aerr'); er.innerHTML = '';
       try {
-        if (authTab === 'up') { const r = await S.register($('#cmail').value.trim(), $('#cpw').value, $('#cname').value.trim()); if (r === 'bestaetigen') { er.innerHTML = '<div class="msg">Fast geschafft: Bitte bestätige die E-Mail und melde dich dann an.</div>'; authTab = 'in'; return } }
+        if (authTab === 'up') { const cc = ($('#ccode') || {}).value; if (cc) try { sessionStorage.setItem('am-code', cc.trim().toUpperCase()) } catch (e) {} const r = await S.register($('#cmail').value.trim(), $('#cpw').value, $('#cname').value.trim()); if (r === 'bestaetigen') { er.innerHTML = '<div class="msg">Fast geschafft: Bitte bestätige die E-Mail und melde dich dann an.</div>'; authTab = 'in'; return } }
         else await S.login($('#cmail').value.trim(), $('#cpw').value);
         afterLogin();
       } catch (x) { er.innerHTML = `<div class="msg e">${esc(x.message || x)}</div>` }
     };
   };
   const alertBox = m => { const b = $('#authBox'); const d = document.createElement('div'); d.className = 'msg e'; d.style.marginTop = '12px'; d.textContent = m; b.appendChild(d) };
-  const afterLogin = async () => { await S.meta(); if (blockedOut()) return; C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip && AD.state === 'aus') AD.connect(ip); location.hash = 'dashboard'; route() };
+  const pendingCode = () => { try { return sessionStorage.getItem('am-code') || '' } catch (e) { return '' } };
+  const afterLogin = async () => { await S.meta(); if (blockedOut()) return;
+    const pc = pendingCode(); if (pc && S.user.cloud && !S.club) { try { await DT.Club.join(pc) } catch (e) { console.warn(e) } } C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip && AD.state === 'aus') AD.connect(ip); location.hash = 'dashboard'; route() };
 
   /* ---------- Dashboard ---------- */
   const startBtn = (g, c, extra) => `data-start='${esc(JSON.stringify(Object.assign({ g, c }, extra || {})))}'`;
@@ -132,14 +135,17 @@
           <div class="card tipcard"><span class="tag">Coach-Tipp</span><p style="margin-top:10px">${esc(tip)}</p>${lastRep && lastRep.changes && lastRep.changes.length ? `<p class="note" style="margin-top:10px">Letzte Wochenanpassung: ${esc(lastRep.changes.join(', '))}</p>` : ''}<div class="row" style="margin-top:12px"><a class="btn2 sm" href="#coach">Zum Coach</a></div></div>
           <div class="card"><div class="row" style="justify-content:space-between"><h3>Aufgaben</h3><span class="tag b">+XP</span></div>
             ${[['Heute', TL.daily], ['Diese Woche', TL.weekly]].map(([h, arr]) => `<p class="eyebrow" style="margin:14px 0 4px">${h}</p>${arr.map(t => `<div class="lvl" style="grid-template-columns:minmax(0,1fr) 5.5em"><span>${t.done ? '✓ ' : ''}${esc(t.txt)} <small class="mut">+${t.xp} XP</small><div class="bar" style="margin-top:6px"><i style="width:${Math.round(t.have / t.goal * 100)}%"></i></div></span><span>${t.have}/${t.goal}</span></div>`).join('')}`).join('')}</div>
-          <div class="card tipcard"><span class="tag">Wochen-Challenge</span><h3 style="margin-top:10px">${esc(G[ch.g].name)} · ${esc(ch.v)}</h3><p class="note" style="margin-top:6px">Alle ArrowMind-Spieler, eine Übung, eine Woche. Dein bestes Ergebnis zählt.</p>
-            <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button><a class="btn2 sm" href="#statistik">Rangliste</a></div></div>
+          ${S.user.cloud && !S.club ? `<div class="card tipcard"><span class="tag">Verein</span><h3 style="margin-top:10px">Trainierst du in einem Verein?</h3><p class="note" style="margin-top:6px">Mit dem Code deines Vereins bekommst du interne Ranglisten, Challenges und Pläne vom Trainer.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#verein">Verein beitreten oder anlegen</a></div></div>` : ''}
+          <div id="dashPlans"></div>
+          ${S.club ? `<div class="card tipcard"><span class="tag">Wochen-Challenge · ${esc(S.club.name)}</span><h3 style="margin-top:10px">${esc(G[ch.g].name)} · ${esc(ch.v)}</h3><p class="note" style="margin-top:6px">Dein ganzer Verein, eine Übung, eine Woche. Dein bestes Ergebnis zählt.</p>
+            <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button><a class="btn2 sm" href="#verein">Rangliste</a></div></div>` : ''}
           ${dpCard()}
           <div class="card"><h3>Deine Stufen</h3>${Object.keys(SK).map(k => `<div class="lvl"><span>${SK[k]}</span><div class="bar"><i style="width:${lv[k] * 20}%"></i></div><span>${lv[k]}/5</span></div>`).join('')}${!p.lv ? '<p class="note">Vorläufig – nach dem Test genau.</p>' : ''}</div>
           <div class="card"><h3>Letzte 7 Tage</h3><div class="days">${days.map(d => `<div><i style="height:${Math.max(3, d.v / mx * 100)}%"></i>${d.l}</div>`).join('')}</div></div>
         </div>
       </div>`;
     bindStarts($('#dash'));
+    if (S.club) DT.Club.myPlans().then(ps => { const box = $('#dashPlans'); if (!box || !ps.length) return; box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3>Vom Trainer</h3><span class="tag b">${esc(S.club.name)}</span></div>${ps.slice(0, 2).map(p => DT.Club.planBlock(p, false)).join('')}</div>`; box.querySelectorAll('[data-pstart]').forEach(b => b.onclick = () => { const x = JSON.parse(b.dataset.pstart); start(x.g, x.c, x) }) });
     const gn = $('#goNext'); if (gn) gn.onclick = () => { const b = plan.blocks[next]; start(b.g, b.c, { goal: b.goal, low: b.low, sk: b.sk, pb: next }) };
   };
   const presetLabel = (g, c) => { const pr = (G[g].presets || []).find(x => JSON.stringify(Object.assign({}, x.c, { list: undefined })) === JSON.stringify(Object.assign({}, c, { list: undefined }))); return pr ? ' · ' + pr.l : g === 'co' ? ' · ab ' + c.start : g === 'tre' ? ' · T' + c.num : g === 'dblOne' ? ' · D' + c.num : '' };
@@ -153,7 +159,7 @@
     c = prep(c || {});
     const lv = C.levels(P()), sk = x.sk || G[g].sk;
     const goal = x.goal != null ? x.goal : g === 'test' ? null : goalFor(g, c, lv[sk]);
-    cur = { g, c, goal, low: !!G[g].low, sk, pb: x.pb, th: [], log: [], s: G[g].init(c), tip: { k: 'info', t: (C.TIPS.game[g] || C.TIPS.routine)[0] } };
+    cur = { g, c, goal, low: !!G[g].low, sk, pb: x.pb, cp: x.cp, th: [], log: [], s: G[g].init(c), tip: { k: 'info', t: (C.TIPS.game[g] || C.TIPS.routine)[0] } };
     mult = 1; if (location.hash !== '#training') location.hash = 'training'; else renderTraining();
   };
   const replay = () => { cur.s = G[cur.g].init(cur.c); for (const d of cur.th) G[cur.g].apply(cur.s, d) };
@@ -181,10 +187,11 @@
     const p = P(), r = G[cur.g].res(cur.s), out = C.record(p, cur, r);
     p.darts = (p.darts || []).concat(cur.log).slice(-4000);
     if (cur.g !== 'test') p.xp = (p.xp || 0) + 10;
+    if (cur.cp) { p.cplan = p.cplan || {}; const d = p.cplan[cur.cp.id] = p.cplan[cur.cp.id] || []; if (!d.includes(cur.cp.i)) d.push(cur.cp.i) }
     const fresh = DT.Tasks.check(p); if (fresh.length) out.tasks = fresh;
     cur.r = r; cur.out = out; save();
     DT.Voice.say(r.txt.split(' · ')[0]);
-    if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.sb.from('am_scores').insert({ name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()) }).then(({ error }) => { if (error) console.warn(error) });
+    if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.sb.from('am_scores').insert({ name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()), club_id: S.club ? S.club.id : null }).then(({ error }) => { if (error) console.warn(error) });
     const L = DT.Link, c0 = cur;
     if (L && L.user && S.can('dartpulse')) {
       (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
@@ -260,20 +267,21 @@
   const lockCard = (title, what) => `<div class="card"><h3>${esc(title)}</h3><p class="note" style="margin-top:8px">${esc(what)} gehört zu Premium.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#mitgliedschaft">Mitgliedschaft ansehen</a></div></div>`;
   const notice = () => { const n = (S.site.notice || '').trim(); $('#notice').hidden = !n; $('#noticeTxt').textContent = n };
   const blockedOut = () => { if (S.member && S.member.blocked) { S.logout().then(() => { location.hash = 'login'; route(); setTimeout(() => alertBox('Dein Konto ist gesperrt. Bitte wende dich an den Admin.'), 50) }); return true } return false };
-  DT.App = { notice };
+  DT.App = { notice, lbCard: () => lbCard(), bindLb: r => bindLb(r), start: (g, c, x) => start(g, c, x), nav: () => navRender(view) };
 
   /* ---------- Ranglisten ---------- */
   const variantOf = (g, c) => presetLabel(g, c).replace(/^ · /, '');
   const CHAL = [['bob', 1], ['jdc', 0], ['cricket', 0], ['tre', 0], ['catch40', 0], ['shanghai', 0], ['halve', 0], ['atc', 1], ['nine', 0], ['x01', 0]];
-  const challenge = () => { const ov = (S.site.challenge || '').split('|'); if (ov[0] && G[ov[0]]) { const pr = G[ov[0]].presets.find(x => x.l === ov[1]) || G[ov[0]].presets[0]; return { g: ov[0], c: pr.c, v: pr.l, wk: DT.Tasks.weekKey(Date.now()) } } const wk = DT.Tasks.weekKey(Date.now()), n = [...wk].reduce((a, c) => a + c.charCodeAt(0) * 7, 0), [g, i] = CHAL[n % CHAL.length], pr = G[g].presets[i]; return { g, c: pr.c, v: pr.l, wk } };
+  const challenge = () => { const ov = ((S.club && S.club.settings && S.club.settings.challenge) || S.site.challenge || '').split('|'); if (ov[0] && G[ov[0]]) { const pr = G[ov[0]].presets.find(x => x.l === ov[1]) || G[ov[0]].presets[0]; return { g: ov[0], c: pr.c, v: pr.l, wk: DT.Tasks.weekKey(Date.now()) } } const wk = DT.Tasks.weekKey(Date.now()), n = [...wk].reduce((a, c) => a + c.charCodeAt(0) * 7, 0), [g, i] = CHAL[n % CHAL.length], pr = G[g].presets[i]; return { g, c: pr.c, v: pr.l, wk } };
   let lbTab = 'woche', lbGame = 'bob', lbVar = null;
   const lbCard = () => {
     if (!S.can('leaderboard')) return lockCard('Ranglisten', 'Ranglisten und die Wochen-Challenge');
+    if (S.user && S.user.cloud && !S.club) return `<div class="card"><h3>Ranglisten</h3><p class="note" style="margin-top:8px">Ranglisten und die Wochen-Challenge gibt es innerhalb deines Vereins.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#verein">Verein beitreten</a></div></div>`;
     if (!(S.user && S.user.cloud && S.sb)) return `<div class="card"><h3>Ranglisten</h3><p class="note" style="margin-top:8px">Ranglisten und die Wochen-Challenge gibt es mit einem Online-Konto. Melde dich ab und registriere dich mit E-Mail und Passwort – deine Daten kannst du vorher unter „Mehr“ kopieren und danach wieder einfügen.</p></div>`;
     const ch = challenge();
     if (lbTab === 'woche') { lbGame = ch.g; lbVar = ch.v }
     const g = G[lbGame] ? lbGame : 'bob', vars = G[g].presets.map(x => x.l); if (!vars.includes(lbVar)) lbVar = vars[0];
-    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Ranglisten</h3><div class="tabs" style="margin:0;min-width:260px"><button aria-pressed="${lbTab === 'woche'}" data-lbt="woche">Wochen-Challenge</button><button aria-pressed="${lbTab === 'best'}" data-lbt="best">Bestenliste</button></div></div>
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Ranglisten · ${esc(S.club.name)}</h3><div class="tabs" style="margin:0;min-width:260px"><button aria-pressed="${lbTab === 'woche'}" data-lbt="woche">Wochen-Challenge</button><button aria-pressed="${lbTab === 'best'}" data-lbt="best">Bestenliste</button></div></div>
       ${lbTab === 'woche' ? `<p style="margin-top:12px"><b>${esc(G[g].name)} · ${esc(lbVar)}</b> <span class="note">– diese Woche, bestes Ergebnis zählt</span></p><div class="row" style="margin-top:10px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button></div>`
         : `<div class="cats" style="margin:14px 0 6px">${Object.keys(G).filter(k => k !== 'test').map(k => `<button class="sm" aria-pressed="${k === g}" data-lbg="${k}">${esc(G[k].name)}</button>`).join('')}</div>
            ${vars.length > 1 ? `<div class="cats" style="margin:0 0 6px">${vars.map(v => `<button class="sm" aria-pressed="${v === lbVar}" data-lbv="${esc(v)}">${esc(v)}</button>`).join('')}</div>` : ''}`}
@@ -282,7 +290,7 @@
   const lbLoad = async () => {
     const box = $('#lbList'); if (!box) return;
     const g = lbTab === 'woche' ? challenge().g : lbGame, low = !!G[g].low;
-    let q = S.sb.from('am_scores').select('user_id,name,score,created_at').eq('game', g).eq('variant', lbVar || '');
+    let q = S.sb.from('am_scores').select('user_id,name,score,created_at').eq('game', g).eq('variant', lbVar || '').eq('club_id', S.club.id);
     if (lbTab === 'woche') q = q.eq('week', challenge().wk);
     const { data, error } = await q.order('score', { ascending: low }).limit(400);
     if (error) { box.innerHTML = `<div class="msg e">${esc(error.message)}</div>`; return }
@@ -290,7 +298,7 @@
     box.innerHTML = rows.length ? `<table><thead><tr><th>Platz</th><th>Spieler</th><th>Ergebnis</th><th>Datum</th></tr></thead><tbody>${rows.map((r, i) => `<tr${r.user_id === S.user.id ? ' style="color:var(--red);font-weight:600"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td>${esc(fmtN(+r.score))}</td><td>${dDE(r.created_at)}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Noch keine Einträge – sei der Erste!</p>';
   };
   const bindLb = root => {
-    if (!S.can('leaderboard')) return;
+    if (!S.can('leaderboard') || !S.club) return;
     root.querySelectorAll('[data-lbt]').forEach(b => b.onclick = () => { lbTab = b.dataset.lbt; if (lbTab === 'best') { lbGame = 'bob'; lbVar = null } renderStats() });
     root.querySelectorAll('[data-lbg]').forEach(b => b.onclick = () => { lbGame = b.dataset.lbg; lbVar = null; renderStats() });
     root.querySelectorAll('[data-lbv]').forEach(b => b.onclick = () => { lbVar = b.dataset.lbv; renderStats() });
@@ -457,7 +465,7 @@
         <div class="card"><h3>Konto</h3><p class="note" style="margin-top:4px">${S.user.cloud ? 'Online-Konto: ' + esc(S.user.email) : 'Lokales Profil in diesem Browser'}</p>
           <label for="pname">Spielername</label><input id="pname" value="${esc(p.name)}">
           <div class="row" style="margin-top:12px"><button class="btn2" id="saveName">Speichern</button><a class="btn2" href="#abmelden">Abmelden</a></div></div>
-        <div class="card"><h3>Mitgliedschaft</h3><p class="note" style="margin-top:4px">${esc(S.status().label)}</p><div class="row" style="margin-top:12px"><a class="btn2 sm" href="#mitgliedschaft">Details</a>${S.isAdmin ? '<a class="btn sm" href="#admin">Adminbereich</a>' : ''}</div></div>
+        <div class="card"><h3>Mitgliedschaft</h3><p class="note" style="margin-top:4px">${esc(S.status().label)}${S.club ? ' · Verein: ' + esc(S.club.name) : ''}</p><div class="row" style="margin-top:12px"><a class="btn2 sm" href="#mitgliedschaft">Details</a>${S.isAdmin ? '<a class="btn sm" href="#admin">Adminbereich</a>' : ''}</div></div>
         <div class="card"><h3>Sprachansage</h3><p class="note" style="margin-top:4px">${DT.Voice.ok() ? 'Sagt Treffer, Restwerte, Ziele und den Bot an.' : 'Dein Browser unterstützt keine Sprachausgabe.'}</p>
           <label class="check"><input type="checkbox" id="vOn" ${DT.Voice.on() ? 'checked' : ''}>Ansage im Training</label>
           <label class="check"><input type="checkbox" id="vTips" ${DT.Voice.tips() ? 'checked' : ''}>Coach-Tipps vorlesen</label></div>
@@ -510,9 +518,11 @@
 
   /* ---------- Start ---------- */
   (async () => {
+    try { const qp = new URLSearchParams(location.search).get('verein'); if (qp) { sessionStorage.setItem('am-code', qp.toUpperCase()); history.replaceState(null, '', location.pathname + (location.hash || '#login')) } } catch (e) {}
     const ok = await S.init();
     await S.meta(); notice();
     if (ok && blockedOut()) return;
+    if (ok && pendingCode() && S.user.cloud && !S.club) { try { await DT.Club.join(pendingCode()) } catch (e) {} }
     DT.Link.init().then(() => { if (view === 'dashboard') renderDash(); if (view === 'einstellungen') dpBox() });
     if (ok) { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip) AD.connect(ip) }
     adUI(); route();

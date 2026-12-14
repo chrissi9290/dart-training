@@ -55,7 +55,7 @@
     /* Seiten-Einstellungen, Admin-Status und Mitgliedschaft */
     site: { notice: '', registration: true, aiCoach: true, challenge: '' },
     pricing: { active: false, month: 4.99, year: 39.99, currency: 'EUR', paypal: '', trialDays: 14, premium: ['ai', 'leaderboard', 'dartpulse'], note: '' },
-    isAdmin: false, member: null, created: null,
+    isAdmin: false, member: null, created: null, club: null, clubRole: null,
     async meta() {
       if (!S.sb) return;
       try { const { data } = await S.sb.from('am_settings').select('id,value'); (data || []).forEach(r => { if (r.id === 'site') S.site = Object.assign({}, S.site, r.value); if (r.id === 'pricing') S.pricing = Object.assign({}, S.pricing, r.value) }) } catch (e) {}
@@ -63,11 +63,23 @@
       try { const { data } = await S.sb.rpc('am_is_admin'); S.isAdmin = !!data } catch (e) { S.isAdmin = false }
       try { const { data } = await S.sb.from('am_members').select('*').eq('user_id', S.user.id).maybeSingle(); S.member = data } catch (e) {}
       try { const { data } = await S.sb.auth.getUser(); S.created = data && data.user ? data.user.created_at : null } catch (e) {}
+      await S.loadClub();
     },
+    async loadClub() {
+      S.club = null; S.clubRole = null;
+      if (!S.sb || !S.user || !S.user.cloud) return;
+      try {
+        const { data: m } = await S.sb.from('am_club_members').select('club_id,role,name').eq('user_id', S.user.id).maybeSingle();
+        if (m) { const { data: c } = await S.sb.from('am_clubs').select('*').eq('id', m.club_id).maybeSingle(); S.club = c; S.clubRole = m.role }
+      } catch (e) { console.warn('Verein', e) }
+    },
+    isTrainer: () => S.clubRole === 'trainer' || S.clubRole === 'owner',
     /* Zugriff auf Bezahl-Funktionen */
     status() {
       const pr = S.pricing, m = S.member, today = new Date().toISOString().slice(0, 10);
       if (m && m.plan === 'lifetime') return { premium: true, label: 'Premium (dauerhaft)' };
+      const c = S.club;
+      if (c && (c.plan === 'lifetime' || c.plan === 'premium' && (!c.paid_until || c.paid_until >= today))) return { premium: true, club: true, label: 'Premium über ' + c.name + (c.plan === 'premium' && c.paid_until ? ' bis ' + new Date(c.paid_until).toLocaleDateString('de-DE') : '') };
       if (m && m.plan === 'premium' && (!m.paid_until || m.paid_until >= today)) return { premium: true, label: 'Premium' + (m.paid_until ? ' bis ' + new Date(m.paid_until).toLocaleDateString('de-DE') : '') };
       if (!pr.active) return { premium: false, free: true, label: 'Kostenlos – alle Funktionen frei' };
       const trialEnd = S.created ? new Date(new Date(S.created).getTime() + (pr.trialDays || 0) * 864e5) : null;
@@ -98,7 +110,7 @@
     },
     async logout() {
       if (S.user && S.user.cloud && S.sb) await S.sb.auth.signOut();
-      S.isAdmin = false; S.member = null;
+      S.isAdmin = false; S.member = null; S.club = null; S.clubRole = null;
       ldel('dt2-cur'); S.user = null; S.P = null;
     },
     resetData() { const n = S.P.name; S.P = norm({ name: n }); S.save() },

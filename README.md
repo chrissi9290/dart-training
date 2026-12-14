@@ -16,6 +16,7 @@ Online: https://chrissi9290.github.io/dart-training/
 | `js/autodarts.js` | Verbindung zum Autodarts Board-Manager (`ws://IP:3180/api/events`, Ersatz: `http://IP:3180/api/state`) |
 | `js/store.js` | Konten und Speicher (lokal oder Supabase) |
 | `js/tasks.js` | Aufgaben, XP/Level, Sprachansage |
+| `js/club.js` | Vereine: beitreten per Code, gründen, Mitglieder, Rollen, Trainingspläne, Spielerstatistik für Trainer |
 | `js/admin.js` | Adminbereich (Übersicht, Mitglieder, Einstellungen, Bezahlung) und Seite „Mitgliedschaft“ |
 | `js/link.js` | Verbindung zu DartPulse: Trainingsergebnisse und Liga-Einstufung (Bot Ø 65, Best of 5) |
 | `js/app.js` | Oberfläche |
@@ -43,3 +44,6 @@ Unter „Mehr“ meldet man sich mit dem DartPulse-Konto an. Ergebnisse landen i
 
 ## Admin & Bezahlung
 Admins stehen in der Tabelle `am_admins`. Seiten-Einstellungen und Preise liegen in `am_settings` (`site`, `pricing`), Mitgliedschaften in `am_members` (Plan, bezahlt bis, gesperrt). Die Mitgliederliste kommt über die Funktion `am_member_list()`, die nur für Admins Daten liefert. Bezahlt wird vorerst per PayPal.me, freigeschaltet wird im Adminbereich.
+
+## Vereine
+Tabellen `am_clubs`, `am_club_members` (ein Verein pro Spieler, Rollen Spieler/Trainer/Gründer) und `am_club_plans`. Beitritt per Code (`am_join_club`) oder Link `?verein=CODE`. Ranglisten (`am_scores.club_id`) sind nur im eigenen Verein sichtbar. Trainer dürfen die Trainingsdaten ihrer Spieler lesen. Premium kann für einen Spieler oder für den ganzen Verein gelten.
