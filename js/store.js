@@ -93,9 +93,11 @@
       return !(S.pricing.premium || []).includes(feature);
     },
     async pull() {
-      const { data, error } = await S.sb.from('dt_state').select('data').eq('user_id', S.user.id).maybeSingle();
-      if (error) console.warn(error);
-      S.P = norm(data && data.data);
+      let data = null, error = null;
+      try { ({ data, error } = await S.sb.from('dt_state').select('data').eq('user_id', S.user.id).maybeSingle()) } catch (e) { error = e }
+      const cache = ls('dt2-cache-' + S.user.id);
+      if (error) { console.warn(error); S.P = norm(cache); S.dirty = !!cache }
+      else S.P = norm(data && data.data ? data.data : cache);
       if (!S.P.name) S.P.name = S.user.name || (S.user.email || '').split('@')[0];
     },
     save() {
@@ -104,14 +106,45 @@
       lset('dt2-cache-' + S.user.id, S.P);
       clearTimeout(S.timer);
       S.timer = setTimeout(async () => {
-        const { error } = await S.sb.from('dt_state').upsert({ user_id: S.user.id, data: S.P, updated_at: new Date().toISOString() });
-        if (error) console.warn('Speichern', error);
+        try { const { error } = await S.sb.from('dt_state').upsert({ user_id: S.user.id, data: S.P, updated_at: new Date().toISOString() }); if (error) throw error; S.dirty = false }
+        catch (e) { console.warn('Speichern', e); S.dirty = true; S.offlineUI() }
       }, 1200);
     },
     async logout() {
       if (S.user && S.user.cloud && S.sb) await S.sb.auth.signOut();
       S.isAdmin = false; S.member = null; S.club = null; S.clubRole = null;
       ldel('dt2-cur'); S.user = null; S.P = null;
+    },
+    /* Offline-Warteschlange: Ergebnisse gehen nicht verloren, wenn im Vereinsheim das Netz weg ist */
+    outbox: ls('am-outbox') || [],
+    isNet: e => !navigator.onLine || /fetch|network|load failed|timeout|offline/i.test(String((e && (e.message || e.details)) || e)),
+    async runOp(op) {
+      if (!navigator.onLine) throw new Error('offline');
+      const r = op.t === 'insert' ? await S.sb.from(op.table).insert(op.row) : await S.sb.rpc(op.fn, op.args);
+      if (r.error) throw r.error; return r;
+    },
+    async queue(op) {
+      if (!S.sb) return;
+      try { return await S.runOp(op) }
+      catch (e) { if (!S.isNet(e)) throw e; S.outbox.push(Object.assign({ at: Date.now() }, op)); lset('am-outbox', S.outbox); S.offlineUI(); return { queued: true } }
+    },
+    async flush() {
+      if (S.flushing || !navigator.onLine || !S.sb || !S.user || !S.user.cloud) return; S.flushing = true;
+      try {
+        while (S.outbox.length) {
+          const op = S.outbox[0];
+          try { await S.runOp(op) } catch (e) { if (S.isNet(e)) break; console.warn('Verworfen', op, e) }
+          S.outbox.shift(); lset('am-outbox', S.outbox);
+        }
+        if (S.dirty && S.P) S.save();
+      } finally { S.flushing = false; S.offlineUI() }
+    },
+    offlineUI() {
+      let el = document.getElementById('offPill');
+      const n = S.outbox.length + (S.dirty ? 1 : 0), off = !navigator.onLine;
+      if (!off && !n) { if (el) el.remove(); return }
+      if (!el) { el = document.createElement('button'); el.id = 'offPill'; el.className = 'pill'; el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:78px;z-index:60;border-color:var(--red)'; el.onclick = () => S.flush(); document.body.appendChild(el) }
+      el.innerHTML = `<span class="dot" style="background:${off ? 'var(--red)' : '#f5b544'}"></span>${off ? 'Offline' : 'Wird übertragen'}${n ? ' · ' + n + ' wartend' : ''}`;
     },
     resetData() { const n = S.P.name; S.P = norm({ name: n }); S.save() },
     importData(json) { const p = JSON.parse(json); S.P = norm(p); S.save() }

@@ -69,6 +69,11 @@
     ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), turnier: () => DT.Tour.render($('#tourRoot')), brett: () => DT.Tour.board($('#boardRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
+  /* Offline-Modus */
+  window.addEventListener('online', () => { S.offlineUI(); S.flush() });
+  window.addEventListener('offline', () => S.offlineUI());
+  setInterval(() => { if (S.outbox.length || S.dirty) S.flush() }, 30000);
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window) { try { navigator.serviceWorker.register('sw.js').catch(() => {}) } catch (e) {} }
 
   /* ---------- Anmeldung ---------- */
   let authTab = 'in';
@@ -191,7 +196,7 @@
     const fresh = DT.Tasks.check(p); if (fresh.length) out.tasks = fresh;
     cur.r = r; cur.out = out; save();
     DT.Voice.say(r.txt.split(' · ')[0]);
-    if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.sb.from('am_scores').insert({ name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()), club_id: S.club ? S.club.id : null }).then(({ error }) => { if (error) console.warn(error) });
+    if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.queue({ t: 'insert', table: 'am_scores', row: { name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()), club_id: S.club ? S.club.id : null } }).catch(e => console.warn(e));
     const L = DT.Link, c0 = cur;
     if (L && L.user && S.can('dartpulse')) {
       (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
@@ -526,6 +531,6 @@
     if (ok && pendingCode() && S.user.cloud && !S.club) { try { await DT.Club.join(pendingCode()) } catch (e) {} }
     DT.Link.init().then(() => { if (view === 'dashboard') renderDash(); if (view === 'einstellungen') dpBox() });
     if (ok) { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip) AD.connect(ip) }
-    adUI(); route();
+    adUI(); route(); S.offlineUI(); S.flush();
   })();
 })();

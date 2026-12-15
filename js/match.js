@@ -184,18 +184,19 @@
       sheet.push(`<div class="sr"><i>${c[0][0]}</i><b>${c[0][1]}</b><em>${Math.max(cum[0], cum[1])}</em><i>${c[1][0]}</i><b>${c[1][1]}</b></div>`) }
     const nmLine = s => { const sd = cfg.sides[s]; return sd.players.length > 1 ? `<small>${sd.players.map((p, i) => i === st.pi[s] ? '▸ ' + esc(p.name) : esc(p.name)).join(' · ')}</small>` : '' };
     const hint = bad ? 'Nicht mit 3 Darts möglich' : isOut ? 'Checkout! ✓ drücken' : isBust ? 'Überworfen – zählt 0' : canFinish(rest, cfg.out) && cfg.out === 'double' && coWay(rest) ? 'Weg: ' + coWay(rest) : '';
-    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="tag b">${cfg.tour ? esc(cfg.tour.title || 'Turnier') + ' · ' : ''}${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><button class="btn2 sm" id="mQuit">Abbrechen</button></div>
-      <div class="sb">
+    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="tag b">${cfg.tour ? esc(cfg.tour.title || 'Turnier') + ' · ' : ''}${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><div class="row">${document.documentElement.requestFullscreen ? '<button class="btn2 sm" id="mFs">Vollbild</button>' : ''}<button class="btn2 sm" id="mQuit">Abbrechen</button></div></div>
+      ${cfg.tour && cfg.tour.writer ? `<p class="note" style="margin:-4px 0 10px">Schreiber: <b style="color:var(--ink)">${esc(cfg.tour.writer)}</b></p>` : ''}
+      <div class="sb"><div class="sbL">
         <div class="sbHead">${[0, 1].map(s => `<div class="${st.turn === s ? 'on' : ''}"><span>${st.turn === s ? '▶ ' : ''}${esc(cfg.sides[s].name)}</span>${nmLine(s)}</div>`).join('')}</div>
         <div class="sbTop"><div class="sbRem${st.turn === 0 ? ' on' : ''}">${st.rem[0]}</div><div class="sbLegs">${cfg.sets ? `<small>Sets</small><b>${st.sets[0]} - ${st.sets[1]}</b>` : ''}<small>Legs</small><b>${st.legs[0]} - ${st.legs[1]}</b></div><div class="sbRem${st.turn === 1 ? ' on' : ''}">${st.rem[1]}</div></div>
         <div class="sbStats">${[0, 1].map(s => `<div><small>Spiel</small>Ø ${sideAvg(s)}</div><div><small>Leg</small>Ø ${legAvg(s)}</div><div><small>Best</small>${best(s)}</div>`).join('')}</div>
-        <div class="sbSheet" id="sbSheet">${sheet.join('')}</div>
+        <div class="sbSheet" id="sbSheet">${sheet.join('')}</div></div><div class="sbR">
         ${DT.AD.state === 'an' ? `<div class="chips" style="padding:8px">${adBuf.map(d => `<span>${DT.nm(d)}</span>`).join('') || '<span class="note" style="background:none;font:14px Inter">Autodarts verbunden – Darts kommen automatisch</span>'}</div>` : ''}
         <div class="sbIn"><div class="sbVal${bad ? ' bad' : ''}">${inp === '' ? `<span>${esc(curP.name || '')}: Score eingeben …</span>` : esc(inp)}${hint ? `<small>${esc(hint)}</small>` : ''}</div><button id="mUndo"${M.inputs.length ? '' : ' disabled'}>Rückgängig</button><button id="mRest"${canFinish(rest, cfg.out) ? '' : ' disabled'}>Rest-Score</button></div>
         ${ask ? `<div class="sbAsk"><b>Mit wie vielen Darts gecheckt?</b><div class="row" style="margin-top:12px;justify-content:center">${[1, 2, 3].filter(n => n >= minDarts(rest)).map(n => `<button class="btn" data-dc="${n}">${n} Dart${n > 1 ? 's' : ''}</button>`).join('')}<button class="btn2" data-dc="x">Zurück</button></div></div>`
         : `<div class="sbPad"><div class="sbQ">${[26, 81, 83, 41, 85, 95, 45, 100, 121, 60, 140, 180].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div><div class="sbN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-n="del">‹</button><button data-n="0">0</button><button data-n="ok" class="ok">✓</button></div></div>`}
         <div class="sbFoot"><button id="mZero">0 / Bust</button></div>
-      </div>
+      </div></div>
       <div style="margin-top:16px">${statTable(cfg, st)}</div>`;
     const sh = el.querySelector('#sbSheet'); if (sh) sh.scrollTop = sh.scrollHeight;
     bindPlay(el, rest, cfg);
@@ -223,6 +224,7 @@
     el.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => { if (b.dataset.dc === 'x') { ask = null; play(el); return } submit(ask, +b.dataset.dc) });
     const r = q('#mRest'); if (r) r.onclick = () => submit(rest);
     q('#mZero').onclick = () => submit(0);
+    const fs = q('#mFs'); if (fs) fs.onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().then(() => { try { screen.orientation.lock('landscape').catch(() => {}) } catch (e) {} }).catch(() => {}) };
     q('#mUndo').onclick = () => { M.inputs.pop(); inp = ''; ask = null; persist(); play(el) };
     let qs = 0; q('#mQuit').onclick = () => { if (!qs) { qs = 1; q('#mQuit').textContent = 'Wirklich abbrechen?'; return } M = null; persist(); render(el) };
   }
@@ -289,8 +291,8 @@
       S.P.xp = (S.P.xp || 0) + 15; DT.Tasks.check(S.P); S.save();
     }
     if (S.user && S.user.cloud && S.sb) {
-      const { error } = await S.sb.from('am_matches').insert({ club_id: S.club ? S.club.id : null, kind: cfg.kind, mode: (cfg.tour ? 'tour-' : '') + (cfg.mode === 'x01' ? cfg.form + '-' + cfg.start : cfg.form), settings: { start: cfg.start, in: cfg.in, out: cfg.out, legs: cfg.legs, sets: cfg.sets, count: cfg.count, visits: cfg.visits }, sides: cfg.sides.map(s => ({ name: s.name, bot: s.bot || null, players: s.players.map(p => ({ id: p.id || null, name: p.name })) })), winner: sm.winner, score: sm.score, stats: { players: sm.players, txt: sm.txt } });
-      if (error) { saved = false; throw error }
+      const r = await S.queue({ t: 'insert', table: 'am_matches', row: { club_id: S.club ? S.club.id : null, kind: cfg.kind, mode: (cfg.tour ? 'tour-' : '') + (cfg.mode === 'x01' ? cfg.form + '-' + cfg.start : cfg.form), settings: { start: cfg.start, in: cfg.in, out: cfg.out, legs: cfg.legs, sets: cfg.sets, count: cfg.count, visits: cfg.visits }, sides: cfg.sides.map(s => ({ name: s.name, bot: s.bot || null, players: s.players.map(p => ({ id: p.id || null, name: p.name })) })), winner: sm.winner, score: sm.score, stats: { players: sm.players, txt: sm.txt } } }).catch(e => { saved = false; throw e });
+      if (r && r.queued) return 'queued';
     }
   }
   function finish(el, st) {
@@ -299,9 +301,9 @@
       <div id="tourMsg" style="margin-bottom:10px"></div><div id="saveMsg" style="margin-bottom:14px"></div>
       ${cfg.mode === 'x01' ? statTable(cfg, st) : ''}
       <div class="row" style="margin-top:16px">${cfg.tour ? '<button class="btn" id="toTour">' + (cfg.tour.board ? 'Zurück zum Board' : 'Zurück zum Turnier') + '</button>' : '<button class="btn" id="again">Revanche</button><button class="btn2" id="newM">Neues Spiel</button>'}${S.club && !cfg.tour ? '<a class="btn2" href="#verein">Zum Verein</a>' : ''}</div>`;
-    if (cfg.tour && !M.reported) { M.reported = true; persist(); DT.Tour.result(cfg.tour, sm, st).then(() => { const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = '<div class="msg">Ergebnis ins Turnier übertragen.</div>' }).catch(e => { M.reported = false; persist(); const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = `<div class="msg e">Turnier-Ergebnis nicht übertragen: ${esc(e.message || e)} – bitte im Leitstand von Hand eintragen.</div>` }) }
+    if (cfg.tour && !M.reported) { M.reported = true; persist(); DT.Tour.result(cfg.tour, sm, st).then(r => { const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = r === 'queued' ? '<div class="msg">Offline – das Ergebnis wird ins Turnier übertragen, sobald wieder Internet da ist.</div>' : '<div class="msg">Ergebnis ins Turnier übertragen.</div>' }).catch(e => { M.reported = false; persist(); const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = `<div class="msg e">Turnier-Ergebnis nicht übertragen: ${esc(e.message || e)} – bitte im Leitstand von Hand eintragen.</div>` }) }
     DT.Voice.say(cfg.mode === 'x01' ? cfg.sides[st.winner].name + ' gewinnt ' + sm.score : sm.score);
-    save(st).then(() => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg">${S.user && S.user.cloud ? 'Gespeichert' + (S.club ? ' – sichtbar für ' + esc(S.club.name) : '') + '.' : 'In deiner Statistik gespeichert.'}</div>` })
+    save(st).then(q => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = q === 'queued' ? '<div class="msg">Offline gespeichert – wird übertragen, sobald wieder Internet da ist.</div>' : `<div class="msg">${S.user && S.user.cloud ? 'Gespeichert' + (S.club ? ' – sichtbar für ' + esc(S.club.name) : '') + '.' : 'In deiner Statistik gespeichert.'}</div>` })
       .catch(e => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg e">Speichern fehlgeschlagen: ${esc(e.message || e)}</div>` });
     if (cfg.tour) { el.querySelector('#toTour').onclick = () => { const t = cfg.tour; M = null; persist(); location.hash = DT.Tour.back(t) }; if (cfg.tour.board) setTimeout(() => { if (M && M.cfg.tour && M.reported && document.getElementById('v-spiel').classList.contains('on')) { const t = M.cfg.tour; M = null; persist(); location.hash = DT.Tour.back(t) } }, 12000); return }
     el.querySelector('#again').onclick = () => { const c = Object.assign({}, cfg, { seed: 1 + Math.floor(Math.random() * 2e9) }); if (c.mode === 'x01') c.starter = 1 - (c.starter || 0); M = { cfg: c, inputs: [], at: Date.now() }; saved = false; persist(); play(el) };

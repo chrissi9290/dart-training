@@ -64,3 +64,12 @@ Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele lauf
 - Boards: 1–8 Boards, automatische oder manuelle Belegung, Leitstand mit Live-Stand, Board-Bildschirm (#brett) für jedes Board-Gerät
 - Eingabe per Gesamtscore; Autodarts ist optional und trägt die Darts nur zusätzlich ein
 - Tabellen: `am_tour_matches`, RPC `am_tour_result` (K.-o.-Fortschritt serverseitig)
+
+## Board, Liga & Offline
+
+- **Querformat:** Auf Tablets im Querformat steht der Spielstand links und die Eingabe rechts; mit „Vollbild“ verschwinden Kopf- und Navigationsleiste
+- **Schreiber:** Pro Turnier oder Spieltag wählbar – der Verlierer des letzten Spiels am Board oder wer gerade frei ist (gleichmäßig verteilt). Wird im Leitstand, am Board-Bildschirm und im Match angezeigt
+- **Turnierstatistik:** bester Average, höchstes Finish, meiste 180er, kürzestes Leg und eine Tabelle aller Spieler; Urkunden für die Plätze 1–3 zum Drucken oder als PDF
+- **Doppel-K.-o.:** Gewinner- und Verliererrunde mit großem Finale, auch nach der Gruppenphase (Spalten `nw_id`/`nl_id` legen fest, wohin Sieger und Verlierer gehen; Freilose laufen automatisch durch)
+- **Liga-Spieltag:** zwei Mannschaften, 2–8 Spieler, 1–4 Einzel je Spieler, 0–4 Doppel mit frei wählbaren Paarungen, Mannschaftsstand und Legs, auf mehreren Boards
+- **Offline-Modus:** Ein Service Worker hält die Seite verfügbar; Matchergebnisse, Turnierergebnisse und Trainingsscores landen ohne Netz in einer Warteschlange und werden automatisch nachgesendet
