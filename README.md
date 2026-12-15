@@ -78,3 +78,10 @@ Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele lauf
 
 - Seiten-Admin: Admin → Vereine → „Löschen“ (RPC `am_delete_club`, löscht Verein samt Mitgliedschaften, Plänen, Ranglisten, Matches und Turnieren)
 - Vereinsadmin: kann Spieler und Trainer löschen und den eigenen Verein löschen; Trainer nur Spieler (RPC `am_club_kick`, entfernt auch die Ranglisten-Einträge im Verein)
+
+## App für Android & iOS
+
+ArrowMind ist eine installierbare Web-App (PWA): `manifest.webmanifest`, Icons unter `icons/`, Service Worker `sw.js`.
+- Android (Chrome): Banner bzw. Menü → „App installieren“
+- iPhone/iPad (Safari): Teilen → „Zum Home-Bildschirm“
+Die App startet im Vollbild mit eigenem Symbol und funktioniert offline.

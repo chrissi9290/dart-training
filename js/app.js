@@ -66,7 +66,7 @@
     view = h;
     document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + h));
     navRender(h);
-    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), turnier: () => DT.Tour.render($('#tourRoot')), brett: () => DT.Tour.board($('#boardRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
+    ({ login: renderLogin, dashboard: () => { renderDash(); appBanner() }, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), turnier: () => DT.Tour.render($('#tourRoot')), brett: () => DT.Tour.board($('#boardRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
   /* Offline-Modus */
@@ -451,9 +451,43 @@
 
   /* ---------- Einstellungen ---------- */
   let resetStep = 0;
+  /* ---------- App installieren (Android & iOS) ---------- */
+  let installEvt = null;
+  const standalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true } catch (e) { return false } };
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = () => /android/i.test(navigator.userAgent);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; appUI() });
+  window.addEventListener('appinstalled', () => { installEvt = null; appUI() });
+  const PHONE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>';
+  const SHARE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Teilen-Symbol" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg>';
+  function appHow() {
+    if (standalone()) return '<p class="note" style="margin-top:6px">Du nutzt ArrowMind bereits als App.</p>';
+    if (installEvt) return '<p class="note" style="margin-top:6px">Mit einem Tipp landet ArrowMind als App auf deinem Startbildschirm – mit eigenem Symbol, im Vollbild und auch offline.</p><div class="row" style="margin-top:12px"><button class="btn" data-install>App installieren</button></div>';
+    if (isIOS()) return `<ol style="margin:10px 0 0;padding-left:22px;line-height:1.7;font-size:15px"><li>Seite in <b>Safari</b> öffnen</li><li>Unten auf <b>Teilen</b> ${SHARE} tippen</li><li><b>„Zum Home-Bildschirm“</b> wählen und <b>Hinzufügen</b></li></ol><p class="note" style="margin-top:8px">Danach startet ArrowMind wie eine App – im Vollbild und auch offline.</p>`;
+    if (isAndroid()) return '<ol style="margin:10px 0 0;padding-left:22px;line-height:1.7;font-size:15px"><li>Seite in <b>Chrome</b> öffnen</li><li>Oben rechts auf <b>⋮</b> tippen</li><li><b>„App installieren“</b> oder <b>„Zum Startbildschirm hinzufügen“</b> wählen</li></ol>';
+    return '<p class="note" style="margin-top:6px">Auf dem Handy: in Chrome (Android) über das Menü „App installieren“, auf dem iPhone in Safari über Teilen → „Zum Home-Bildschirm“. Am PC in Chrome oder Edge über das Installieren-Symbol in der Adressleiste.</p>';
+  }
+  const doInstall = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice } catch (e) {} installEvt = null; appUI() };
+  function appUI() {
+    const c = document.getElementById('appCard');
+    if (c) { c.innerHTML = `<div class="row" style="gap:10px">${PHONE}<h3 style="margin:0">ArrowMind als App</h3></div>${appHow()}`; const b = c.querySelector('[data-install]'); if (b) b.onclick = doInstall }
+    const bn = document.getElementById('appBanner'); if (bn && (standalone() || (!installEvt && !isIOS() && !isAndroid()))) bn.remove();
+  }
+  function appBanner() {
+    const d = document.getElementById('dash'); if (!d || standalone() || document.getElementById('appBanner')) return;
+    let off = false; try { off = localStorage.getItem('am-app-hide') === '1' } catch (e) {}
+    if (off || !(installEvt || isIOS() || isAndroid())) return;
+    const el = document.createElement('div'); el.id = 'appBanner'; el.className = 'card'; el.style.cssText = 'margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap';
+    el.innerHTML = `<img src="icons/icon-192.png" alt="" width="48" height="48" style="border-radius:12px;flex:none"><div style="flex:1;min-width:200px"><b>ArrowMind als App</b><p class="note">Auf den Startbildschirm legen – Vollbild, schneller Start, auch offline.</p></div><div class="row"><button class="btn sm" data-appgo>${installEvt ? 'Installieren' : 'So geht’s'}</button><button class="btn2 sm" data-apphide>Später</button></div>`;
+    d.prepend(el);
+    el.querySelector('[data-apphide]').onclick = () => { try { localStorage.setItem('am-app-hide', '1') } catch (e) {} el.remove() };
+    el.querySelector('[data-appgo]').onclick = () => { if (installEvt) doInstall(); else location.hash = 'einstellungen' };
+  }
+
   const renderSettings = () => {
     const p = P();
     $('#settings').innerHTML = `<h2>Einstellungen</h2><div class="grid g2">
+      <div class="card" id="appCard"></div>
       <div class="card"><h3>Autodarts (optional)</h3><p class="note" style="margin-top:4px">Nur ein Zusatz: Normal gibst du die Aufnahme per Gesamtscore ein. Ist Autodarts verbunden, trägt die Seite die Darts im Training und im Match automatisch ein – korrigieren kannst du immer.</p>
         <label for="ip">IP-Adresse des Board-Managers</label><input id="ip" inputmode="url" placeholder="z. B. 192.168.178.50" value="${esc(AD.savedIp())}">
         <div class="row" style="margin-top:12px"><button class="btn" id="adGo">Verbinden</button><button class="btn2" id="adStop">Trennen</button></div>
@@ -481,7 +515,7 @@
           <label for="imp">Daten einfügen</label><textarea id="imp" placeholder="Kopierte Daten hier einfügen"></textarea>
           <div class="row" style="margin-top:10px"><button class="btn2" id="impGo">Übernehmen</button></div><div id="dMsg" style="margin-top:10px"></div></div>
       </div></div>`;
-    adUI(); dpBox();
+    adUI(); dpBox(); appUI();
     $('#vOn').onchange = e => DT.Voice.set(e.target.checked); $('#vTips').onchange = e => DT.Voice.setTips(e.target.checked);
     $('#adGo').onclick = () => AD.connect($('#ip').value);
     $('#adStop').onclick = () => AD.disconnect();

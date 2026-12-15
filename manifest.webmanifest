@@ -1,0 +1,23 @@
+{
+  "name": "ArrowMind – Dart-Trainingscenter",
+  "short_name": "ArrowMind",
+  "description": "Dart-Training, Vereinsspiele und Turniere für Vereine",
+  "lang": "de",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090a0e",
+  "theme_color": "#090a0e",
+  "categories": ["sports", "fitness"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Match starten", "url": "./#spiel", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Training", "url": "./#training", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Board-Bildschirm", "url": "./#brett", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
