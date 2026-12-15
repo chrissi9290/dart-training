@@ -93,7 +93,7 @@
     const me = S.user ? S.user.id : null, other = (clubMembers.find(m => m.id !== me) || {}).id, third = (clubMembers.filter(m => m.id !== me)[1] || {}).id, fourth = (clubMembers.filter(m => m.id !== me)[2] || {}).id;
     const t = setup.tab;
     el.innerHTML = `<div class="hello"><div><span class="tag b">${S.club ? esc(S.club.name) : 'Spielen'}</span><h2>${t === 'match' ? 'Match starten' : 'Doppel-Training'}</h2><p class="mut" style="margin-top:6px">Eingabe pro Aufnahme als Gesamtpunktzahl – ein Gerät am Board reicht.</p></div></div>
-      <div class="cats"><button aria-pressed="${t === 'match'}" data-tab="match">Match (Einzel & Doppel)</button><button aria-pressed="${t === 'team'}" data-tab="team">Doppel-Training (2er-Team)</button></div>
+      <div class="cats"><button aria-pressed="${t === 'match'}" data-tab="match">Match (Einzel & Doppel)</button><button aria-pressed="${t === 'team'}" data-tab="team">Doppel-Training (2er-Team)</button><a class="btn2" href="#turnier" style="min-height:40px">Turnier</a></div>
       ${t === 'match' ? matchForm(me, other, third, fourth) : teamForm(me, other)}`;
     el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { setup.tab = b.dataset.tab; render(el) });
     el.querySelectorAll('[data-ps]').forEach(s => s.onchange = () => { el.querySelector(`[data-pg="${s.dataset.ps}"]`).hidden = !s.value.startsWith('g:') });
@@ -112,12 +112,13 @@
         begin({ mode: 'x01', kind: 'match', form: f, start, in: q('#mi').value, out: q('#mo').value, legs: +q('#ml').value, sets: +q('#mset').value, starter, sides, seed: 1 + Math.floor(Math.random() * 2e9) }, el);
       };
     } else {
-      const upd = () => { const g = q('#tg').value; q('#tBot').hidden = g !== 'bot'; q('#tRel').hidden = g !== 'relay'; q('#tSc').hidden = g !== 'tscore' };
+      const upd = () => { const g = q('#tg').value; q('#tBot').hidden = g !== 'bot'; q('#tT2').hidden = g !== 'team2'; q('#tRel').hidden = g !== 'relay'; q('#tSc').hidden = g !== 'tscore' };
       q('#tg').onchange = upd; upd();
       q('#ft').onsubmit = e => {
         e.preventDefault(); const g = q('#tg').value, team = { name: '', players: [readP(el, 't1'), readP(el, 't2')] }; team.name = team.players.map(p => p.name).join(' & ');
         const seed = 1 + Math.floor(Math.random() * 2e9);
         if (g === 'bot') { const lv = DT.BOTLV.find(x => x[0] === +q('#tbl').value) || [60, 13.2]; begin({ mode: 'x01', kind: 'training', form: 'teambot', start: +q('#tbs').value, in: 'straight', out: 'double', legs: +q('#tbleg').value, sets: 0, starter: 0, sides: [team, { name: 'Bot Ø ' + lv[0], bot: { avg: lv[0], sigma: lv[1] }, players: [{ name: 'Bot Ø ' + lv[0] }] }], seed }, el) }
+        if (g === 'team2') { const t2 = { players: [readP(el, 'u1'), readP(el, 'u2')] }; t2.name = t2.players.map(p => p.name).join(' & '); begin({ mode: 'x01', kind: 'training', form: 'double', start: +q('#t2s').value, in: 'straight', out: 'double', legs: +q('#t2l').value, sets: 0, starter: Math.random() < .5 ? 0 : 1, sides: [team, t2], seed }, el) }
         if (g === 'relay') { const [mn, mx] = q('#trr').value.split('-').map(Number); begin({ mode: 'relay', kind: 'training', form: 'relay', min: mn, max: mx, count: +q('#trc').value, sides: [team], seed }, el) }
         if (g === 'tscore') begin({ mode: 'tscore', kind: 'training', form: 'tscore', visits: +q('#tsv').value, sides: [team], seed }, el);
       };
@@ -147,7 +148,10 @@
   const teamForm = (me, other) => `<form class="grid g2" id="ft">
       <div class="card"><h3>Euer Team</h3><label>Spieler 1</label>${pSel('t1', me)}<label>Spieler 2</label>${pSel('t2', other)}
         <p class="note" style="margin-top:12px">Ihr werft abwechselnd – wie im Doppel. Eingabe pro Aufnahme als Gesamtpunktzahl.</p></div>
-      <div class="card"><h3>Übung</h3><label for="tg">Doppel-Training</label><select id="tg" style="${SEL}">${opt([['bot', 'Team gegen Bot (X01)'], ['relay', 'Checkout-Staffel'], ['tscore', 'Team-Scoring']], 'bot')}</select>
+      <div class="card"><h3>Übung</h3><label for="tg">Doppel-Training</label><select id="tg" style="${SEL}">${opt([['bot', 'Team gegen Bot (X01)'], ['team2', 'Team gegen Team (X01)'], ['relay', 'Checkout-Staffel'], ['tscore', 'Team-Scoring']], 'bot')}</select>
+        <div id="tT2" hidden><label>Gegner-Team · Spieler 1</label>${pSel('u1', undefined)}<label>Gegner-Team · Spieler 2</label>${pSel('u2', undefined)}
+          <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="t2s">Start</label><select id="t2s" style="${SEL}">${opt([[501, '501'], [301, '301'], [701, '701'], [170, '170']], 501)}</select></div><div><label for="t2l">Legs</label><select id="t2l" style="${SEL}">${opt([1, 2, 3, 4, 5].map(n => [n, 'First to ' + n]), 2)}</select></div></div>
+          <p class="note" style="margin-top:8px">Doppel gegen Doppel: Beide Teams werfen abwechselnd, die Partner wechseln sich ab.</p></div>
         <div id="tBot"><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div><label for="tbl">Bot</label><select id="tbl" style="${SEL}">${opt(DT.BOTLV.map(x => [x[0], 'Ø ' + x[0]]), 60)}</select></div><div><label for="tbs">Start</label><select id="tbs" style="${SEL}">${opt([[501, '501'], [301, '301'], [701, '701']], 501)}</select></div><div><label for="tbleg">Legs</label><select id="tbleg" style="${SEL}">${opt([1, 2, 3, 4, 5].map(n => [n, 'First to ' + n]), 2)}</select></div></div><p class="note" style="margin-top:8px">Ihr spielt als Doppel gegen einen Computer – ideal zum Einspielen fürs Ligadoppel.</p></div>
         <div id="tRel" hidden><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label for="trr">Bereich</label><select id="trr" style="${SEL}">${opt([['41-80', '41–80'], ['61-100', '61–100'], ['81-130', '81–130']], '61-100')}</select></div><div><label for="trc">Checkouts</label><select id="trc" style="${SEL}">${opt([[10, '10'], [15, '15'], [20, '20']], 10)}</select></div></div><p class="note" style="margin-top:8px">Pro Checkout zwei Aufnahmen: erst der eine, dann der andere. Check in der ersten Aufnahme = 2 Punkte, in der zweiten = 1 Punkt.</p></div>
         <div id="tSc" hidden><label for="tsv">Aufnahmen pro Spieler</label><select id="tsv" style="${SEL}">${opt([[10, '10'], [15, '15'], [20, '20']], 10)}</select><p class="note" style="margin-top:8px">Ihr scort abwechselnd – gemessen wird euer Team-Schnitt.</p></div>
@@ -276,7 +280,7 @@
       S.P.xp = (S.P.xp || 0) + 15; DT.Tasks.check(S.P); S.save();
     }
     if (S.user && S.user.cloud && S.sb) {
-      const { error } = await S.sb.from('am_matches').insert({ club_id: S.club ? S.club.id : null, kind: cfg.kind, mode: cfg.mode === 'x01' ? cfg.form + '-' + cfg.start : cfg.form, settings: { start: cfg.start, in: cfg.in, out: cfg.out, legs: cfg.legs, sets: cfg.sets, count: cfg.count, visits: cfg.visits }, sides: cfg.sides.map(s => ({ name: s.name, bot: s.bot || null, players: s.players.map(p => ({ id: p.id || null, name: p.name })) })), winner: sm.winner, score: sm.score, stats: { players: sm.players, txt: sm.txt } });
+      const { error } = await S.sb.from('am_matches').insert({ club_id: S.club ? S.club.id : null, kind: cfg.kind, mode: (cfg.tour ? 'tour-' : '') + (cfg.mode === 'x01' ? cfg.form + '-' + cfg.start : cfg.form), settings: { start: cfg.start, in: cfg.in, out: cfg.out, legs: cfg.legs, sets: cfg.sets, count: cfg.count, visits: cfg.visits }, sides: cfg.sides.map(s => ({ name: s.name, bot: s.bot || null, players: s.players.map(p => ({ id: p.id || null, name: p.name })) })), winner: sm.winner, score: sm.score, stats: { players: sm.players, txt: sm.txt } });
       if (error) { saved = false; throw error }
     }
   }
@@ -285,10 +289,12 @@
     el.innerHTML = `<div class="hello"><div><span class="tag g">${cfg.kind === 'training' ? 'Doppel-Training beendet' : 'Match beendet'}</span><h2 style="margin-top:10px">${cfg.mode === 'x01' ? esc(cfg.sides[st.winner].name) + ' gewinnt' : esc(sm.score)}</h2><p class="mut" style="margin-top:6px">${cfg.mode === 'x01' ? esc(sm.score) + ' · ' + cfg.start : esc(sm.txt)}</p></div></div>
       <div id="saveMsg" style="margin-bottom:14px"></div>
       ${cfg.mode === 'x01' ? statTable(cfg, st) : ''}
-      <div class="row" style="margin-top:16px"><button class="btn" id="again">Revanche</button><button class="btn2" id="newM">Neues Spiel</button>${S.club ? '<a class="btn2" href="#verein">Zum Verein</a>' : ''}</div>`;
+      <div class="row" style="margin-top:16px">${cfg.tour ? '<button class="btn" id="toTour">Zurück zum Turnier</button>' : '<button class="btn" id="again">Revanche</button><button class="btn2" id="newM">Neues Spiel</button>'}${S.club && !cfg.tour ? '<a class="btn2" href="#verein">Zum Verein</a>' : ''}</div>`;
+    if (cfg.tour && !M.reported) { M.reported = true; persist(); DT.Tour.result(cfg.tour, sm, st) }
     DT.Voice.say(cfg.mode === 'x01' ? cfg.sides[st.winner].name + ' gewinnt ' + sm.score : sm.score);
     save(st).then(() => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg">${S.user && S.user.cloud ? 'Gespeichert' + (S.club ? ' – sichtbar für ' + esc(S.club.name) : '') + '.' : 'In deiner Statistik gespeichert.'}</div>` })
       .catch(e => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg e">Speichern fehlgeschlagen: ${esc(e.message || e)}</div>` });
+    if (cfg.tour) { el.querySelector('#toTour').onclick = () => { M = null; persist(); location.hash = 'turnier' }; return }
     el.querySelector('#again').onclick = () => { const c = Object.assign({}, cfg, { seed: 1 + Math.floor(Math.random() * 2e9) }); if (c.mode === 'x01') c.starter = 1 - (c.starter || 0); M = { cfg: c, inputs: [], at: Date.now() }; saved = false; persist(); play(el) };
     el.querySelector('#newM').onclick = () => { M = null; persist(); render(el) };
   }
@@ -305,5 +311,25 @@
       ${ms.length ? `<p class="eyebrow" style="margin-top:14px">Letzte Spiele</p>${ms.slice(0, 6).map(m => `<p style="margin-top:6px;font-size:15px">${new Date(m.created_at).toLocaleDateString('de-DE')} · ${esc(m.sides.map(s => s.name).join(' gegen '))} · <b>${esc(m.score)}</b></p>`).join('')}` : ''}</div>`;
   }
 
-  DT.Match = { render: el => render(el), clubCard, active: () => !!M };
+  /* Elo-Rangliste aus allen Vereinsmatches */
+  async function eloCard() {
+    if (!S.club || !S.sb) return '';
+    const { data } = await S.sb.from('am_matches').select('sides,winner,stats,created_at,mode').eq('club_id', S.club.id).not('winner', 'is', null).order('created_at', { ascending: true }).limit(1000);
+    const R = {}, N = {};
+    const get = p => { if (!R[p.id]) { R[p.id] = { name: p.name, elo: 1000, n: 0, w: 0, last: 0 } } return R[p.id] };
+    (data || []).forEach(m => {
+      if (!m.sides || m.sides.length !== 2 || m.sides.some(s => s.bot)) return;
+      const ids = m.sides.map(s => s.players.filter(p => p.id)); if (ids.some(a => !a.length)) return;
+      const avg = a => a.reduce((s, p) => s + get(p).elo, 0) / a.length, ra = avg(ids[0]), rb = avg(ids[1]);
+      const ea = 1 / (1 + 10 ** ((rb - ra) / 400)), sa = m.winner === 0 ? 1 : 0, k = 32 / Math.max(1, ids[0].length);
+      ids[0].forEach(p => { const r = get(p); r.elo += k * (sa - ea); r.n++; if (sa) r.w++; r.last = k * (sa - ea) });
+      ids[1].forEach(p => { const r = get(p); r.elo += k * ((1 - sa) - (1 - ea)); r.n++; if (!sa) r.w++; r.last = k * ((1 - sa) - (1 - ea)) });
+    });
+    const rows = Object.entries(R).sort((a, b) => b[1].elo - a[1].elo);
+    return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Vereinsrangliste</h3><span class="tag n">Elo · Start 1000</span></div>
+      ${rows.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>#</th><th>Spieler</th><th>Punkte</th><th>Spiele</th><th>Siege</th><th>Zuletzt</th></tr></thead><tbody>${rows.map(([id, r], i) => `<tr${S.user && id === S.user.id ? ' style="color:var(--red);font-weight:600"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td><b>${Math.round(r.elo)}</b></td><td>${r.n}</td><td>${r.w}</td><td><span class="chg ${r.last >= 0 ? 'up' : 'dn'}">${r.last >= 0 ? '+' : '−'}${Math.abs(Math.round(r.last))}</span></td></tr>`).join('')}</tbody></table></div>
+        <p class="note" style="margin-top:8px">Zählt alle Einzel-, Doppel- und Turnierspiele zwischen Vereinsmitgliedern (ohne Gäste und Bot). Siege gegen Stärkere bringen mehr Punkte.</p>` : '<p class="note" style="margin-top:8px">Noch keine gewerteten Spiele. Gewertet werden Matches zwischen angemeldeten Vereinsmitgliedern.</p>'}</div>`;
+  }
+  const startCfg = cfg => { M = { cfg: Object.assign({ seed: 1 + Math.floor(Math.random() * 2e9) }, cfg), inputs: [], at: Date.now() }; inp = ''; ask = null; saved = false; persist(); location.hash = 'spiel'; if (document.getElementById('v-spiel').classList.contains('on')) render(document.getElementById('matchRoot')) };
+  DT.Match = { render: el => render(el), clubCard, eloCard, startCfg, active: () => !!M, members: async () => { await loadMembers(); return clubMembers }, SEL, opt };
 })();

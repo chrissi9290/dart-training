@@ -17,6 +17,7 @@ Online: https://chrissi9290.github.io/dart-training/
 | `js/store.js` | Konten und Speicher (lokal oder Supabase) |
 | `js/tasks.js` | Aufgaben, XP/Level, Sprachansage |
 | `js/match.js` | Matches (Einzel, Doppel, gegen Bot) mit Gesamtscore-Eingabe, Doppel-Trainings (Team gegen Bot, Checkout-Staffel, Team-Scoring), Vereinstabelle |
+| `js/tour.js` | Vereinsturniere: Jeder gegen Jeden (auch Hin & Rück) oder K.-o., Einzel oder Doppel, Tabelle, Turnierbaum |
 | `js/club.js` | Vereine: beitreten per Code, gründen, Mitglieder, Rollen, Trainingspläne, Spielerstatistik für Trainer |
 | `js/admin.js` | Adminbereich (Übersicht, Mitglieder, Einstellungen, Bezahlung) und Seite „Mitgliedschaft“ |
 | `js/link.js` | Verbindung zu DartPulse: Trainingsergebnisse und Liga-Einstufung (Bot Ø 65, Best of 5) |
@@ -51,3 +52,6 @@ Tabellen `am_clubs`, `am_club_members` (ein Verein pro Spieler, Rollen Spieler/T
 
 ## Matches
 Tabelle `am_matches` (Spielform, Einstellungen, Seiten, Ergebnis, Statistik je Spieler). Sichtbar für den eigenen Verein. Ein laufendes Spiel wird lokal gespeichert und übersteht ein Neuladen.
+
+## Turniere & Rangliste
+Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele laufen über die Match-Eingabe und landen zusätzlich in `am_matches`. Die Vereinsrangliste (Elo, Start 1000, K=32) wird aus allen Matches zwischen angemeldeten Vereinsmitgliedern berechnet.

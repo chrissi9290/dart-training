@@ -46,6 +46,8 @@
           ${tr ? planEditor() : ''}
         </div>
         <div class="grid">
+          <div id="clubElo"></div>
+          <div id="clubTours"></div>
           <div id="clubMatches"></div>
           ${memberCard(tr)}
           ${planList(tr)}
@@ -55,6 +57,8 @@
     msg = '';
     bind(el);
     DT.Match.clubCard().then(h => { const b = el.querySelector('#clubMatches'); if (b) b.innerHTML = h }).catch(() => {});
+    DT.Match.eloCard().then(h => { const b = el.querySelector('#clubElo'); if (b) b.innerHTML = h }).catch(() => {});
+    DT.Tour.clubCard().then(h => { const b = el.querySelector('#clubTours'); if (b) b.innerHTML = h }).catch(() => {});
   }
 
   function renderNoClub(el) {
