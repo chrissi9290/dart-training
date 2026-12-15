@@ -55,3 +55,12 @@ Tabelle `am_matches` (Spielform, Einstellungen, Seiten, Ergebnis, Statistik je S
 
 ## Turniere & Rangliste
 Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele laufen über die Match-Eingabe und landen zusätzlich in `am_matches`. Die Vereinsrangliste (Elo, Start 1000, K=32) wird aus allen Matches zwischen angemeldeten Vereinsmitgliedern berechnet.
+
+## Turniere (wie DartPulse)
+
+- Ablauf: Gruppenphase + K.-o., nur K.-o. oder nur Gruppen (Jeder gegen Jeden)
+- Gruppen: nach Größe oder Anzahl, Auslosung oder Topf-System nach Elo, Hin-/Rückspiel, Punkte für Sieg und Niederlage, bis zu 4 Tiebreaks (Leg-Differenz, direkter Vergleich, Legs, Siege, Average), Weiterkommende je Gruppe und Lucky Loser
+- K.-o.: Setzung über Kreuz / nach Leistung / ausgelost, Gleiche Gruppe trifft sich nicht in Runde 1, Freilose, Spiel um Platz 3, Legs/Sets je Runde (frühe Runden, Achtel-, Viertel-, Halbfinale, Finale, Platz 3)
+- Boards: 1–8 Boards, automatische oder manuelle Belegung, Leitstand mit Live-Stand, Board-Bildschirm (#brett) für jedes Board-Gerät
+- Eingabe per Gesamtscore; Autodarts ist optional und trägt die Darts nur zusätzlich ein
+- Tabellen: `am_tour_matches`, RPC `am_tour_result` (K.-o.-Fortschritt serverseitig)

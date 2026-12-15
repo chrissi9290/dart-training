@@ -181,12 +181,13 @@
         <p class="sub">Ø ${dr ? (pts / dr * 3).toFixed(1) : '–'} · Darts im Leg ${st.legDarts[s]}${lastS ? ' · zuletzt ' + (lastS.bust ? 'Bust' : lastS.score) : ''}</p>
         ${act && canFinish(st.rem[s], cfg.out) && cfg.out === 'double' && coWay(st.rem[s]) ? `<div class="botline" style="color:var(--grn);background:rgba(47,220,152,.1)">${esc(coWay(st.rem[s]))}</div>` : ''}</div>` };
     if (st.done) return finish(el, st);
-    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="tag b">${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><div class="row"><button class="btn2 sm" id="mUndo"${M.inputs.length ? '' : ' disabled'}>Rückgängig</button><button class="btn2 sm" id="mQuit">Abbrechen</button></div></div>
+    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="tag b">${cfg.tour ? esc(cfg.tour.title || 'Turnier') + ' · ' : ''}${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><div class="row"><button class="btn2 sm" id="mUndo"${M.inputs.length ? '' : ' disabled'}>Rückgängig</button><button class="btn2 sm" id="mQuit">Abbrechen</button></div></div>
       <div class="grid g2">${side(0)}${side(1)}</div>
       <div class="grid g2" style="margin-top:16px"><div class="panel">
         <p class="eyebrow">Aufnahme von <b style="color:var(--ink)">${esc(curP.name || '')}</b> · Rest ${rest}</p>
         <div class="big" style="font-size:clamp(44px,7vw,72px);margin:6px 0">${inp === '' ? '<span style="opacity:.25">0</span>' : esc(inp)}</div>
         <p class="note" style="min-height:22px">${bad ? 'Diese Punktzahl ist mit 3 Darts nicht möglich.' : isOut ? 'Checkout! Mit OK bestätigen.' : isBust ? 'Überworfen – zählt 0.' : last ? 'Letzte Aufnahme: ' + esc(cfg.sides[last.s].players.length > 1 ? (st.ps[last.k] || {}).name : cfg.sides[last.s].name) + ' ' + (last.bust ? 'Bust' : last.score) : ''}</p>
+        ${DT.AD.state === 'an' ? `<div class="chips" style="margin:6px 0 10px">${adBuf.map(d => `<span>${DT.nm(d)}</span>`).join('') || '<span class="note" style="background:none;font:14px Inter">Autodarts verbunden – Darts werden automatisch eingetragen</span>'}</div>` : ''}
         ${ask ? `<div class="msg" style="margin:10px 0"><b>Mit wie vielen Darts gecheckt?</b><div class="row" style="margin-top:10px">${[1, 2, 3].filter(n => n >= minDarts(rest)).map(n => `<button class="btn sm" data-dc="${n}">${n} Dart${n > 1 ? 's' : ''}</button>`).join('')}<button class="btn2 sm" data-dc="x">Abbrechen</button></div></div>` : keypad()}
         <div class="row" style="margin-top:10px"><button class="btn2 sm" id="mRest"${canFinish(rest, cfg.out) ? '' : ' disabled'}>Rest ${rest} gecheckt</button><button class="btn2 sm" id="mZero">0 / Bust</button></div></div>
         ${statTable(cfg, st)}</div>`;
@@ -198,12 +199,13 @@
 
   function bindPlay(el, rest, cfg) {
     const q = s => el.querySelector(s);
-    const submit = (v, d) => {
+    const submit = curSubmit = (v, d) => {
       if (v > 180 || IMPOS.includes(v)) return;
       const st0 = state(), isOut = v === rest && canFinish(rest, cfg.out);
       if (isOut && d == null && minDarts(rest) < 3) { ask = v; play(el); return }
-      M.inputs.push({ v, d: isOut ? (d || 3) : undefined }); inp = ''; ask = null; persist();
+      M.inputs.push({ v, d: isOut ? (d || 3) : undefined }); inp = ''; ask = null; adBuf = []; persist();
       const st = state(), V = DT.Voice;
+      if (cfg.tour) DT.Tour.live(cfg.tour, st);
       if (isOut) V.say('Game shot' + (st.done ? ' and the match' : ''));
       else { const lastH = st0; V.say(v === 0 || (rest - v < 2 && cfg.out !== 'single') || rest - v < 0 ? 'No score' : v) }
       if (!st.done) { const r = st.rem[st.turn], nm = (cfg.sides[st.turn].players[st.pi[st.turn]] || {}).name; if (canFinish(r, cfg.out) && !cfg.sides[st.turn].bot) V.say(nm + ', du brauchst ' + r) }
@@ -287,14 +289,14 @@
   function finish(el, st) {
     const cfg = M.cfg, sm = summary(st);
     el.innerHTML = `<div class="hello"><div><span class="tag g">${cfg.kind === 'training' ? 'Doppel-Training beendet' : 'Match beendet'}</span><h2 style="margin-top:10px">${cfg.mode === 'x01' ? esc(cfg.sides[st.winner].name) + ' gewinnt' : esc(sm.score)}</h2><p class="mut" style="margin-top:6px">${cfg.mode === 'x01' ? esc(sm.score) + ' · ' + cfg.start : esc(sm.txt)}</p></div></div>
-      <div id="saveMsg" style="margin-bottom:14px"></div>
+      <div id="tourMsg" style="margin-bottom:10px"></div><div id="saveMsg" style="margin-bottom:14px"></div>
       ${cfg.mode === 'x01' ? statTable(cfg, st) : ''}
-      <div class="row" style="margin-top:16px">${cfg.tour ? '<button class="btn" id="toTour">Zurück zum Turnier</button>' : '<button class="btn" id="again">Revanche</button><button class="btn2" id="newM">Neues Spiel</button>'}${S.club && !cfg.tour ? '<a class="btn2" href="#verein">Zum Verein</a>' : ''}</div>`;
-    if (cfg.tour && !M.reported) { M.reported = true; persist(); DT.Tour.result(cfg.tour, sm, st) }
+      <div class="row" style="margin-top:16px">${cfg.tour ? '<button class="btn" id="toTour">' + (cfg.tour.board ? 'Zurück zum Board' : 'Zurück zum Turnier') + '</button>' : '<button class="btn" id="again">Revanche</button><button class="btn2" id="newM">Neues Spiel</button>'}${S.club && !cfg.tour ? '<a class="btn2" href="#verein">Zum Verein</a>' : ''}</div>`;
+    if (cfg.tour && !M.reported) { M.reported = true; persist(); DT.Tour.result(cfg.tour, sm, st).then(() => { const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = '<div class="msg">Ergebnis ins Turnier übertragen.</div>' }).catch(e => { M.reported = false; persist(); const m = el.querySelector('#tourMsg'); if (m) m.innerHTML = `<div class="msg e">Turnier-Ergebnis nicht übertragen: ${esc(e.message || e)} – bitte im Leitstand von Hand eintragen.</div>` }) }
     DT.Voice.say(cfg.mode === 'x01' ? cfg.sides[st.winner].name + ' gewinnt ' + sm.score : sm.score);
     save(st).then(() => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg">${S.user && S.user.cloud ? 'Gespeichert' + (S.club ? ' – sichtbar für ' + esc(S.club.name) : '') + '.' : 'In deiner Statistik gespeichert.'}</div>` })
       .catch(e => { const m = el.querySelector('#saveMsg'); if (m) m.innerHTML = `<div class="msg e">Speichern fehlgeschlagen: ${esc(e.message || e)}</div>` });
-    if (cfg.tour) { el.querySelector('#toTour').onclick = () => { M = null; persist(); location.hash = 'turnier' }; return }
+    if (cfg.tour) { el.querySelector('#toTour').onclick = () => { const t = cfg.tour; M = null; persist(); location.hash = DT.Tour.back(t) }; if (cfg.tour.board) setTimeout(() => { if (M && M.cfg.tour && M.reported && document.getElementById('v-spiel').classList.contains('on')) { const t = M.cfg.tour; M = null; persist(); location.hash = DT.Tour.back(t) } }, 12000); return }
     el.querySelector('#again').onclick = () => { const c = Object.assign({}, cfg, { seed: 1 + Math.floor(Math.random() * 2e9) }); if (c.mode === 'x01') c.starter = 1 - (c.starter || 0); M = { cfg: c, inputs: [], at: Date.now() }; saved = false; persist(); play(el) };
     el.querySelector('#newM').onclick = () => { M = null; persist(); render(el) };
   }
@@ -312,8 +314,8 @@
   }
 
   /* Elo-Rangliste aus allen Vereinsmatches */
-  async function eloCard() {
-    if (!S.club || !S.sb) return '';
+  async function eloData() {
+    if (!S.club || !S.sb) return {};
     const { data } = await S.sb.from('am_matches').select('sides,winner,stats,created_at,mode').eq('club_id', S.club.id).not('winner', 'is', null).order('created_at', { ascending: true }).limit(1000);
     const R = {}, N = {};
     const get = p => { if (!R[p.id]) { R[p.id] = { name: p.name, elo: 1000, n: 0, w: 0, last: 0 } } return R[p.id] };
@@ -325,11 +327,27 @@
       ids[0].forEach(p => { const r = get(p); r.elo += k * (sa - ea); r.n++; if (sa) r.w++; r.last = k * (sa - ea) });
       ids[1].forEach(p => { const r = get(p); r.elo += k * ((1 - sa) - (1 - ea)); r.n++; if (!sa) r.w++; r.last = k * ((1 - sa) - (1 - ea)) });
     });
-    const rows = Object.entries(R).sort((a, b) => b[1].elo - a[1].elo);
+    return R;
+  }
+  const eloMap = async () => new Map(Object.entries(await eloData()).map(([k, v]) => [k, v.elo]));
+  async function eloCard() {
+    if (!S.club || !S.sb) return '';
+    const R = await eloData(), rows = Object.entries(R).sort((a, b) => b[1].elo - a[1].elo);
     return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Vereinsrangliste</h3><span class="tag n">Elo · Start 1000</span></div>
       ${rows.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>#</th><th>Spieler</th><th>Punkte</th><th>Spiele</th><th>Siege</th><th>Zuletzt</th></tr></thead><tbody>${rows.map(([id, r], i) => `<tr${S.user && id === S.user.id ? ' style="color:var(--red);font-weight:600"' : ''}><td>${i + 1}.</td><td>${esc(r.name)}</td><td><b>${Math.round(r.elo)}</b></td><td>${r.n}</td><td>${r.w}</td><td><span class="chg ${r.last >= 0 ? 'up' : 'dn'}">${r.last >= 0 ? '+' : '−'}${Math.abs(Math.round(r.last))}</span></td></tr>`).join('')}</tbody></table></div>
         <p class="note" style="margin-top:8px">Zählt alle Einzel-, Doppel- und Turnierspiele zwischen Vereinsmitgliedern (ohne Gäste und Bot). Siege gegen Stärkere bringen mehr Punkte.</p>` : '<p class="note" style="margin-top:8px">Noch keine gewerteten Spiele. Gewertet werden Matches zwischen angemeldeten Vereinsmitgliedern.</p>'}</div>`;
   }
   const startCfg = cfg => { M = { cfg: Object.assign({ seed: 1 + Math.floor(Math.random() * 2e9) }, cfg), inputs: [], at: Date.now() }; inp = ''; ask = null; saved = false; persist(); location.hash = 'spiel'; if (document.getElementById('v-spiel').classList.contains('on')) render(document.getElementById('matchRoot')) };
-  DT.Match = { render: el => render(el), clubCard, eloCard, startCfg, active: () => !!M, members: async () => { await loadMembers(); return clubMembers }, SEL, opt };
+  /* Autodarts als Zusatz: Darts sammeln und Aufnahme automatisch eintragen */
+  let adBuf = [], curSubmit = null;
+  function dart(d) {
+    if (!M || M.cfg.mode !== 'x01' || !curSubmit || ask) return;
+    const st = state(); if (st.done || M.cfg.sides[st.turn].bot) return;
+    adBuf.push(d); const rest = st.rem[st.turn], sum = adBuf.reduce((a, x) => a + DT.val(x), 0), left = rest - sum, out = M.cfg.out;
+    const fin = left === 0 && (out === 'single' || d.m === 2 || (out === 'master' && d.m === 3));
+    const bust = left < 0 || (out !== 'single' && left === 1) || (left === 0 && !fin);
+    if (fin) curSubmit(rest, adBuf.length); else if (bust) curSubmit(0); else if (adBuf.length >= 3) curSubmit(sum);
+    else { const el = document.getElementById('matchRoot'); if (el && document.getElementById('v-spiel').classList.contains('on')) play(el) }
+  }
+  DT.Match = { dart, eloMap, tour: () => M && M.cfg.tour, render: el => render(el), clubCard, eloCard, startCfg, active: () => !!M, members: async () => { await loadMembers(); return clubMembers }, SEL, opt };
 })();

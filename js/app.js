@@ -47,7 +47,7 @@
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
   /* ---------- Navigation ---------- */
-  const PRIV = ['dashboard', 'training', 'spiel', 'turnier', 'verein', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
+  const PRIV = ['dashboard', 'training', 'spiel', 'turnier', 'brett', 'verein', 'coach', 'statistik', 'einstellungen', 'admin', 'mitgliedschaft'];
   const navRender = v => {
     const items = S.user ? [['dashboard', 'Start', 'home'], ['training', 'Training', 'target'], ['verein', 'Verein', 'club'], ['coach', 'Coach', 'coach'], ['statistik', 'Statistik', 'chart'], ['einstellungen', 'Mehr', 'gear']].concat(S.isAdmin ? [['admin', 'Admin', 'user']] : [], [['abmelden', 'Abmelden', 'out']]) : [['start', 'Start', 'home'], ['login', 'Anmelden', 'user']];
     const NI = { club: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>', home: '<path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 19.4 9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 2z"/>', out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>' };
@@ -66,7 +66,7 @@
     view = h;
     document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + h));
     navRender(h);
-    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), turnier: () => DT.Tour.render($('#tourRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
+    ({ login: renderLogin, dashboard: renderDash, training: renderTraining, coach: renderCoach, statistik: renderStats, einstellungen: renderSettings, spiel: () => DT.Match.render($('#matchRoot')), turnier: () => DT.Tour.render($('#tourRoot')), brett: () => DT.Tour.board($('#boardRoot')), verein: () => { DT.Club.reset(); DT.Club.render($('#clubRoot')) }, admin: () => DT.Admin.renderAdmin($('#admRoot')), mitgliedschaft: () => DT.Admin.renderMember($('#memRoot')) }[h] || (() => {}))();
   };
   window.addEventListener('hashchange', route);
 
@@ -449,7 +449,7 @@
   const renderSettings = () => {
     const p = P();
     $('#settings').innerHTML = `<h2>Einstellungen</h2><div class="grid g2">
-      <div class="card"><h3>Autodarts Board-Manager</h3><p class="note" style="margin-top:4px">Die Würfe kommen direkt von deinem Board-Manager im Heimnetz – ohne Erweiterung.</p>
+      <div class="card"><h3>Autodarts (optional)</h3><p class="note" style="margin-top:4px">Nur ein Zusatz: Normal gibst du die Aufnahme per Gesamtscore ein. Ist Autodarts verbunden, trägt die Seite die Darts im Training und im Match automatisch ein – korrigieren kannst du immer.</p>
         <label for="ip">IP-Adresse des Board-Managers</label><input id="ip" inputmode="url" placeholder="z. B. 192.168.178.50" value="${esc(AD.savedIp())}">
         <div class="row" style="margin-top:12px"><button class="btn" id="adGo">Verbinden</button><button class="btn2" id="adStop">Trennen</button></div>
         <div id="adInfo" style="margin-top:12px"></div>
@@ -515,7 +515,7 @@
     const l = $('#adLog'); if (l) l.innerHTML = AD.log.length ? '<span class="note" style="background:none;font:14px Inter">Zuletzt erkannt:</span>' + AD.log.map(x => `<span>${esc(x)}</span>`).join('') : '';
   };
   AD.onStatus = () => { adUI(); if (view === 'training' && cur && !cur.s.done) renderGame() };
-  AD.onThrow = d => { adUI(); if (cur && !cur.s.done) throwD(d) };
+  AD.onThrow = d => { adUI(); if (DT.Match.active() && view === 'spiel') DT.Match.dart(d); else if (cur && !cur.s.done) throwD(d) };
 
   /* ---------- Start ---------- */
   (async () => {
