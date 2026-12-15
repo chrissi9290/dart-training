@@ -12,11 +12,17 @@
   let tab = 'uebersicht', members = null, q = '', edit = null, msg = '', clubs = [], cedit = null;
   function vereine(box, root) {
     box.innerHTML = `<div class="card"><h3>Vereine (${clubs.length})</h3><div class="scroll" style="margin-top:12px"><table><thead><tr><th>Verein</th><th>Ort</th><th>Gründer</th><th>Mitglieder</th><th>Code</th><th>Seit</th><th>Plan</th><th></th></tr></thead><tbody>
-      ${clubs.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.city)}</td><td>${esc(c.owner || '')}</td><td>${c.members}</td><td><code>${esc(c.code)}</code></td><td>${dDE(c.created_at)}</td><td>${esc(PLAN[c.plan] || c.plan)}${c.paid_until ? '<br><small class="mut">bis ' + dDE(c.paid_until) + '</small>' : ''}</td><td><button class="btn2 sm" data-ce="${c.id}">Plan</button></td></tr>
+      ${clubs.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.city)}</td><td>${esc(c.owner || '')}</td><td>${c.members}</td><td><code>${esc(c.code)}</code></td><td>${dDE(c.created_at)}</td><td>${esc(PLAN[c.plan] || c.plan)}${c.paid_until ? '<br><small class="mut">bis ' + dDE(c.paid_until) + '</small>' : ''}</td><td><button class="btn2 sm" data-ce="${c.id}">Plan</button> <button class="btn2 sm" data-cdel="${c.id}" style="color:var(--red)">Löschen</button></td></tr>
         ${cedit === c.id ? `<tr><td colspan="8"><form class="grid g4" data-cf="${c.id}" style="align-items:end;padding:8px 0 14px"><div><label>Plan</label><select name="plan" style="width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter">${Object.entries(PLAN).map(([k, l]) => `<option value="${k}"${k === c.plan ? ' selected' : ''}>${l}</option>`).join('')}</select></div><div><label>Bezahlt bis</label><input type="date" name="paid" value="${c.paid_until || ''}"></div><div class="row"><button class="btn sm" type="submit">Speichern</button><button class="btn2 sm" type="button" data-cx>Abbrechen</button></div></form></td></tr>` : ''}`).join('')}
       </tbody></table></div>${clubs.length ? '' : '<p class="note">Noch kein Verein angemeldet.</p>'}<p class="note" style="margin-top:10px">Ein Verein mit Premium schaltet Premium für alle seine Mitglieder frei.</p></div>`;
     box.querySelectorAll('[data-ce]').forEach(b => b.onclick = () => { cedit = cedit === b.dataset.ce ? null : b.dataset.ce; vereine(box, root) });
     box.querySelectorAll('[data-cx]').forEach(b => b.onclick = () => { cedit = null; vereine(box, root) });
+    box.querySelectorAll('[data-cdel]').forEach(b => { let st = 0; b.onclick = async () => {
+      const c = clubs.find(x => x.id === b.dataset.cdel);
+      if (st === 0) { st = 1; b.textContent = 'Mit allen Daten löschen?'; return }
+      if (st === 1) { st = 2; b.textContent = `„${c ? c.name : ''}“ endgültig löschen`; return }
+      b.disabled = true; const { error } = await S.sb.rpc('am_delete_club', { p_club: b.dataset.cdel });
+      msg = error ? error.message : 'Verein gelöscht – Mitglieder behalten ihr Konto und ihre private Statistik.'; if (!error && S.club && S.club.id === b.dataset.cdel) await S.loadClub(); renderAdmin(root) } });
     box.querySelectorAll('[data-cf]').forEach(f => f.onsubmit = async e => { e.preventDefault(); const fd = new FormData(f);
       const { error } = await S.sb.rpc('am_admin_club_plan', { p_club: f.dataset.cf, p_plan: fd.get('plan'), p_until: fd.get('paid') || null });
       if (error) { alertIn(f, error.message); return } msg = 'Vereinsplan gespeichert.'; cedit = null; renderAdmin(root) });

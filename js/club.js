@@ -37,7 +37,7 @@
     try { await loadAll() } catch (e) { el.innerHTML = `<div class="msg e">${esc(e.message)}</div>`; return }
     if (viewUser) return renderPlayer(el, viewUser);
     const c = S.club, tr = S.isTrainer();
-    el.innerHTML = `<div class="hello"><div><span class="tag b">${esc(ROLE[S.clubRole])}</span><h2>${esc(c.name)}</h2><p class="mut" style="margin-top:6px">${esc(c.city || '')}${c.city ? ' · ' : ''}${members.length} Mitglieder</p></div>${tr ? '' : '<button class="btn2 sm" id="leave">Verein verlassen</button>'}</div>
+    el.innerHTML = `<div class="hello"><div><span class="tag b">${esc(ROLE[S.clubRole])}</span><h2>${esc(c.name)}</h2><p class="mut" style="margin-top:6px">${esc(c.city || '')}${c.city ? ' · ' : ''}${members.length} Mitglieder</p></div>${tr ? (S.clubRole === 'owner' ? '<button class="btn2 sm" id="delClub">Verein löschen</button>' : '') : '<button class="btn2 sm" id="leave">Verein verlassen</button>'}</div>
       ${msg ? `<div class="msg" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
       <div class="grid g2">
         <div class="grid">
@@ -97,7 +97,7 @@
       ${members.map(m => { const st = stats[m.user_id] || {}, nm = m.name || st.pname || 'Spieler'; return `<tr><td><b>${esc(nm)}</b>${m.user_id === S.user.id ? ' <span class="note">(du)</span>' : ''}</td><td>${esc(ROLE[m.role])}</td>
         ${tr ? `<td>${ago(st.updated_at)}</td><td>${lvAvg(st.lv)}</td><td><div class="row" style="flex-wrap:nowrap">${st.updated_at || m.user_id === S.user.id ? `<button class="btn2 sm" data-stat="${m.user_id}">Statistik</button>` : ''}
           ${m.role !== 'owner' && m.user_id !== S.user.id ? `<button class="btn2 sm" data-role="${m.user_id}|${m.role === 'trainer' ? 'player' : 'trainer'}">${m.role === 'trainer' ? 'zum Spieler' : 'zum Trainer'}</button>` : ''}
-          ${m.role === 'player' && m.user_id !== S.user.id ? `<button class="btn2 sm" data-kick="${m.user_id}">Entfernen</button>` : ''}</div></td>` : ''}</tr>` }).join('')}
+          ${m.user_id !== S.user.id && m.role !== 'owner' && (m.role === 'player' || S.clubRole === 'owner' || S.isAdmin) ? `<button class="btn2 sm" data-kick="${m.user_id}" style="color:var(--red)">Löschen</button>` : ''}</div></td>` : ''}</tr>` }).join('')}
       </tbody></table></div></div>`;
   }
 
@@ -145,7 +145,12 @@
     const nc = q('#newCode'); if (nc) { let st = 0; nc.onclick = async () => { if (!st) { st = 1; nc.textContent = 'Alter Code wird ungültig – sicher?'; return } const { data, error } = await S.sb.rpc('am_new_code', { p_club: S.club.id }); if (error) msg = error.message; else { S.club.code = data; msg = 'Neuer Code: ' + data } render(el) } }
     el.querySelectorAll('[data-stat]').forEach(b => b.onclick = () => { viewUser = b.dataset.stat; render(el) });
     el.querySelectorAll('[data-role]').forEach(b => b.onclick = async () => { const [u, r] = b.dataset.role.split('|'); const { error } = await S.sb.rpc('am_set_role', { p_user: u, p_role: r }); msg = error ? error.message : 'Rolle geändert.'; render(el) });
-    el.querySelectorAll('[data-kick]').forEach(b => { let st = 0; b.onclick = async () => { if (!st) { st = 1; b.textContent = 'Sicher?'; return } const { error } = await S.sb.from('am_club_members').delete().eq('user_id', b.dataset.kick); msg = error ? error.message : 'Spieler entfernt.'; render(el) } });
+    el.querySelectorAll('[data-kick]').forEach(b => { let st = 0; b.onclick = async () => { if (!st) { st = 1; b.textContent = 'Wirklich löschen?'; return } b.disabled = true; const { error } = await S.sb.rpc('am_club_kick', { p_user: b.dataset.kick, p_scores: true }); msg = error ? error.message : 'Spieler aus dem Verein gelöscht – seine Einträge in den Vereinsranglisten sind entfernt. Sein eigenes Konto und seine private Statistik bleiben.'; render(el) } });
+    const dc = q('#delClub'); if (dc) { let st = 0; dc.onclick = async () => {
+      if (st === 0) { st = 1; dc.textContent = 'Verein mit allen Daten löschen?'; return }
+      if (st === 1) { st = 2; dc.textContent = 'Endgültig löschen – letzte Warnung'; return }
+      dc.disabled = true; const { error } = await S.sb.rpc('am_delete_club', { p_club: S.club.id });
+      if (error) { msg = error.message; render(el); return } await S.loadClub(); msg = 'Verein gelöscht.'; render(el) } };
     el.querySelectorAll('[data-pdel]').forEach(b => { let st = 0; b.onclick = async () => { if (!st) { st = 1; b.textContent = 'Wirklich löschen?'; return } const { error } = await S.sb.from('am_club_plans').delete().eq('id', b.dataset.pdel); msg = error ? error.message : 'Plan gelöscht.'; render(el) } });
     const fp = q('#fPlan'); if (fp) {
       const keep = () => ({ t: q('#pt').value, n: q('#pn').value, u: q('#pu').value });

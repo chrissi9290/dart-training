@@ -73,3 +73,8 @@ Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele lauf
 - **Doppel-K.-o.:** Gewinner- und Verliererrunde mit großem Finale, auch nach der Gruppenphase (Spalten `nw_id`/`nl_id` legen fest, wohin Sieger und Verlierer gehen; Freilose laufen automatisch durch)
 - **Liga-Spieltag:** zwei Mannschaften, 2–8 Spieler, 1–4 Einzel je Spieler, 0–4 Doppel mit frei wählbaren Paarungen, Mannschaftsstand und Legs, auf mehreren Boards
 - **Offline-Modus:** Ein Service Worker hält die Seite verfügbar; Matchergebnisse, Turnierergebnisse und Trainingsscores landen ohne Netz in einer Warteschlange und werden automatisch nachgesendet
+
+## Löschen
+
+- Seiten-Admin: Admin → Vereine → „Löschen“ (RPC `am_delete_club`, löscht Verein samt Mitgliedschaften, Plänen, Ranglisten, Matches und Turnieren)
+- Vereinsadmin: kann Spieler und Trainer löschen und den eigenen Verein löschen; Trainer nur Spieler (RPC `am_club_kick`, entfernt auch die Ranglisten-Einträge im Verein)
