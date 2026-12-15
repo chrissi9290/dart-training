@@ -156,7 +156,11 @@
   const goalText = (g, v) => ({ sco: 'Ø ' + v, x01: 'max. ' + v + ' Darts', tre: v + ' % Trebles', treRot: v + ' % Trebles', atc: 'max. ' + v + ' Darts', bull: v + ' Punkte', shanghai: v + ' Punkte', halve: v + ' Punkte', bob: v + ' Punkte', dbl: v + ' % pro Dart', dblOne: v + ' %', co: v + ' von 10', coRnd: v + ' von 10', catch40: v + ' Punkte' })[g] || v;
 
   /* ---------- Training ---------- */
-  let cur = null, mult = 1, cat = 'alle';
+  let cur = null, mult = 1, cat = 'alle', duo = null;
+  const NODUO = ['test', 'bot'];
+  /* Training zu zweit: zwei Spielstände, abwechselnd je eine Aufnahme (3 Darts) */
+  const duoSave = () => { const D = cur.duo; D.slots[D.i] = { s: cur.s, th: cur.th, log: cur.log, tip: cur.tip } };
+  const duoSwap = (i, quiet) => { const D = cur.duo; duoSave(); const o = D.slots[i]; cur.s = o.s; cur.th = o.th; cur.log = o.log; cur.tip = o.tip; D.i = i; if (!quiet) DT.Voice.say(D.names[i] + ', du bist dran') };
   const start = (g, c, x) => {
     x = x || {};
     if (g === 'bot' && !S.can('bot')) { location.hash = 'mitgliedschaft'; return }
@@ -164,6 +168,7 @@
     const lv = C.levels(P()), sk = x.sk || G[g].sk;
     const goal = x.goal != null ? x.goal : g === 'test' ? null : goalFor(g, c, lv[sk]);
     cur = { g, c, goal, low: !!G[g].low, sk, pb: x.pb, cp: x.cp, th: [], log: [], s: G[g].init(c), tip: { k: 'info', t: (C.TIPS.game[g] || C.TIPS.routine)[0] } };
+    if (duo && !NODUO.includes(g)) { cur.duo = { names: [(P().name || 'Ich').slice(0, 24), duo.name], who: [null, duo], i: 0, order: [], slots: [null, { s: G[g].init(c), th: [], log: [], tip: cur.tip }] }; duoSave() }
     mult = 1; if (location.hash !== '#training') location.hash = 'training'; else renderTraining();
   };
   const replay = () => { cur.s = G[cur.g].init(cur.c); for (const d of cur.th) G[cur.g].apply(cur.s, d) };
@@ -171,11 +176,15 @@
     if (!cur || cur.s.done) return;
     if (d.n === 25 && d.m === 3) d.m = 2;
     const v0 = G[cur.g].view(cur.s), aim = v0.hl, V = DT.Voice;
+    if (cur.duo) cur.duo.order.push(cur.duo.i);
     cur.th.push(d); const xy = toMM(d); cur.log.push([Date.now(), aim ? aim.n : -1, aim ? aim.m : 0, d.n, d.m, d.b === 'o' ? 1 : d.b === 'i' ? 2 : 0].concat(xy || []));
     G[cur.g].apply(cur.s, d); mult = 1; flash(d);
     V.say(V.word(d));
     if (cur.th.length % 3 === 0) { const t = C.liveTip(cur, cur.th.length / 3); if (t) { if (t.k === 'warn' && t.t !== (cur.tip || {}).t && V.tips()) V.say(t.t); cur.tip = t } }
-    if (cur.s.done) finish();
+    const D = cur.duo, oth = D ? D.slots[1 - D.i] : null;
+    if (D && cur.s.done && oth.s.done) finishDuo();
+    else if (!D && cur.s.done) finish();
+    else if (D && cur.s.done) duoSwap(1 - D.i);
     else {
       const v1 = G[cur.g].view(cur.s), X01 = ['x01', 'bot', 'nine', 'co', 'coRnd', 'catch40', 'ladder'].includes(cur.g);
       const vEnd = cur.th.length % 3 === 0;
@@ -183,10 +192,21 @@
       if (cur.g === 'bot' && v1.note && v1.note !== v0.note) V.say('Bot ' + v1.note.replace(/^Bot: .* = /, '').replace(' (überworfen)', ', überworfen') + '. Du brauchst ' + v1.t);
       else if (X01 && (vEnd || v1.t > v0.t)) V.say('Rest ' + v1.t);
       else if (!X01 && cur.g !== 'sco' && String(v1.t) !== String(v0.t)) V.say(V.target(v1.t));
+      if (D && vEnd && !oth.s.done) duoSwap(1 - D.i);
     }
     if (view === 'training') renderGame();
   };
-  const undo = () => { if (!cur || cur.s.done || !cur.th.length) return; cur.th.pop(); cur.log.pop(); replay(); renderGame() };
+  const undo = () => {
+    if (!cur) return;
+    if (cur.duo) { const D = cur.duo; if (D.done || !D.order.length) return; const w = D.order.pop(); if (w !== D.i) duoSwap(w, true); cur.th.pop(); cur.log.pop(); replay(); renderGame(); return }
+    if (cur.s.done || !cur.th.length) return; cur.th.pop(); cur.log.pop(); replay(); renderGame() };
+  const finishDuo = () => {
+    const D = cur.duo; duoSave();
+    const r1 = G[cur.g].res(D.slots[1].s);
+    duoSwap(0, true); D.done = true; finish(); cur.r2 = r1;
+    const pt = D.who[1];
+    if (S.user && S.user.cloud && S.sb && S.club) S.queue({ t: 'insert', table: 'am_scores', row: { name: D.names[1].slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r1.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()), club_id: S.club.id, roster_id: pt.rid || null } }).catch(e => console.warn(e));
+  };
   const finish = () => {
     const p = P(), r = G[cur.g].res(cur.s), out = C.record(p, cur, r);
     p.darts = (p.darts || []).concat(cur.log).slice(-4000);
@@ -223,11 +243,34 @@
     const keys = Object.keys(G).filter(k => !G[k].hidden && (cat === 'alle' || G[k].cat === cat));
     lib.innerHTML = `<h2>Trainings</h2><p class="mut" style="margin:-6px 0 18px">Wähle eine Übung und Variante. Ziele richten sich nach deiner Stufe.</p>
       <div class="card tipcard" style="margin-bottom:18px"><div class="row" style="justify-content:space-between"><div><span class="tag">Gegeneinander & im Team</span><h3 style="margin-top:10px">Match & Doppel-Training</h3><p class="note" style="margin-top:4px">501, 301, 170 und mehr – Einzel, Doppel oder gegen den Bot. Eingabe per Gesamtscore.</p></div><div class="row"><a class="btn" href="#spiel">${DT.Match.active() ? 'Laufendes Spiel fortsetzen' : 'Spiel starten'}</a><a class="btn2" href="#turnier">Turnier</a></div></div></div>
+      <div class="card" id="duoBox" style="margin-bottom:18px"></div>
       <div class="cats">${[['alle', 'Alle']].concat(Object.entries(CATS)).map(([k, l]) => `<button aria-pressed="${cat === k}" data-cat="${k}">${l}</button>`).join('')}</div>
       <div class="grid g3">${keys.map(k => { const g = G[k]; return `<div class="card gcard"><span class="tag n" style="align-self:flex-start">${CATS[g.cat]}</span><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p>
         <div class="row">${g.presets.map(pr => { const gl = k === 'test' ? null : goalFor(k, pr.c, lv[g.sk]); return `<button class="btn2 sm" ${startBtn(k, pr.c)} title="${gl != null ? 'Ziel: ' + esc(goalText(k, gl)) : ''}">${esc(pr.l)}</button>` }).join('')}</div></div>` }).join('')}</div>`;
     lib.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { cat = b.dataset.cat; renderTraining() });
-    bindStarts(lib);
+    bindStarts(lib); duoBox();
+  };
+  let duoPick = false;
+  const duoBox = async () => {
+    const b = $('#duoBox'); if (!b) return;
+    if (duo && !duoPick) {
+      b.innerHTML = `<div class="row" style="justify-content:space-between"><div><span class="tag g">Zu zweit</span><h3 style="margin-top:8px">Du trainierst mit ${esc(duo.name)}</h3><p class="note" style="margin-top:4px">Jede Übung wird abwechselnd gespielt – immer eine Aufnahme (3 Darts), dann ist der andere dran. Am Ende seht ihr beide Ergebnisse.</p></div><div class="row"><button class="btn2 sm" id="duoChg">Partner ändern</button><button class="btn2 sm" id="duoOff">Allein trainieren</button></div></div>`;
+      $('#duoChg').onclick = () => { duoPick = true; duoBox() }; $('#duoOff').onclick = () => { duo = null; duoBox() }; return;
+    }
+    if (!duoPick) {
+      b.innerHTML = `<div class="row" style="justify-content:space-between"><div><span class="tag n">Allein</span><h3 style="margin-top:8px">Training zu zweit</h3><p class="note" style="margin-top:4px">Jede Übung geht auch zu zweit an einem Board – abwechselnd, mit getrennter Wertung.</p></div><button class="btn sm" id="duoOn">Partner wählen</button></div>`;
+      $('#duoOn').onclick = () => { duoPick = true; duoBox() }; return;
+    }
+    b.innerHTML = '<p class="note">Lade Vereinsspieler …</p>';
+    let ms = []; try { ms = (await DT.Match.members()).filter(m => m.id !== (S.user && S.user.id)) } catch (e) {}
+    b.innerHTML = `<h3>Mit wem trainierst du?</h3><div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;margin-top:8px">
+      <div><label for="duoSel">Aus dem Verein</label><select id="duoSel" style="width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:16px Inter"><option value="">– Gast –</option>${ms.map((m, i) => `<option value="${i}">${esc(m.name)}${m.account ? '' : ' (ohne Konto)'}</option>`).join('')}</select></div>
+      <div><label for="duoName">oder Name des Gasts</label><input id="duoName" maxlength="24" placeholder="z. B. Tom"></div>
+      <div class="row"><button class="btn sm" id="duoOk">Übernehmen</button><button class="btn2 sm" id="duoX">Abbrechen</button></div></div>
+      <p class="note" style="margin-top:8px">Die Ergebnisse deines Partners landen in den Vereinsranglisten – bei Spielern ohne Konto auch in ihrer Statistik im Kader.</p>`;
+    $('#duoX').onclick = () => { duoPick = false; duoBox() };
+    $('#duoOk').onclick = () => { const v = $('#duoSel').value, m = v !== '' ? ms[+v] : null, n = m ? m.name : ($('#duoName').value.trim() || 'Gast');
+      duo = { name: n.slice(0, 24), id: m && m.account ? m.id : null, rid: m ? m.rid : null }; duoPick = false; duoBox() };
   };
   const keypad = () => `<div class="mult">${[1, 2, 3].map(m => `<button data-mult="${m}" aria-pressed="${mult === m}">${['', 'Single', 'Double', 'Triple'][m]}</button>`).join('')}</div>
     <div class="keys">${Array.from({ length: 20 }, (_, i) => `<button data-k="${i + 1}">${i + 1}</button>`).join('')}<button data-k="25" class="w2">Bull</button><button data-k="0" class="miss">Miss</button><button id="undo" class="w2">Zurück</button></div>`;
@@ -235,7 +278,9 @@
     const p = $('#panel'), g = G[cur.g];
     if (cur.s.done) {
       hl(null); setTimeout(() => document.querySelectorAll('#board .hit').forEach(e => e.classList.remove('hit')), 700); const r = cur.r, o = cur.out || {};
-      p.innerHTML = `<span class="gname">${esc(g.name)} – fertig</span><div class="big"${r.txt.split(' · ')[0].length > 9 ? ' style="font-size:clamp(34px,5.4vw,60px)"' : ''}>${esc(r.txt.split(' · ')[0])}</div><p class="sub">${esc(r.txt)}${cur.goal != null ? ' · Ziel: ' + esc(goalText(cur.g, cur.goal)) : ''}</p>
+      const duoRes = cur.duo && cur.r2 ? (() => { const a = cur.r.v, b = cur.r2.v, w = a === b ? -1 : (g.low ? a < b : a > b) ? 0 : 1;
+        return `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0">${[cur.r, cur.r2].map((r, i) => `<div class="card" style="padding:14px;${w === i ? 'box-shadow:0 0 0 2px var(--grn)' : ''}"><b>${esc(cur.duo.names[i])}</b>${w === i ? ' <span class="tag g">vorn</span>' : ''}<div style="font:700 26px Unbounded,sans-serif;margin-top:6px">${esc(r.txt.split(' · ')[0])}</div><p class="note">${esc(r.txt.split(' · ').slice(1).join(' · '))}</p></div>`).join('')}</div>${w === -1 ? '<p class="note">Unentschieden.</p>' : ''}` })() : '';
+      p.innerHTML = `${duoRes ? `<span class="gname">${esc(g.name)} – zu zweit</span>${duoRes}<p class="note">Deine Auswertung:</p>` : ''}<span class="gname">${esc(g.name)} – fertig</span><div class="big"${r.txt.split(' · ')[0].length > 9 ? ' style="font-size:clamp(34px,5.4vw,60px)"' : ''}>${esc(r.txt.split(' · ')[0])}</div><p class="sub">${esc(r.txt)}${cur.goal != null ? ' · Ziel: ' + esc(goalText(cur.g, cur.goal)) : ''}</p>
         ${r.lv ? `<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(SK).map(k => `<div><b>${r.lv[k]}/5</b><span>${SK[k]}</span></div>`).join('')}</div>` : ''}
         ${o.msg ? `<div class="msg" style="margin-top:14px">${esc(o.msg)}</div>` : ''}
         ${o.tasks ? `<div class="msg" style="margin-top:10px">Aufgabe geschafft: ${o.tasks.map(t => esc(t.txt) + ' (+' + t.xp + ' XP)').join(', ')}</div>` : ''}
@@ -249,7 +294,8 @@
     const v = g.view(cur.s); hl(v.hl);
     const vis = cur.th.slice(-(cur.th.length % 3 || 3));
     const t = cur.tip;
-    p.innerHTML = `<div class="row" style="justify-content:space-between"><span class="gname">${esc(g.name)}${cur.goal != null ? ' · Ziel ' + esc(goalText(cur.g, cur.goal)) : ''}</span>${AD.state === 'an' ? '<span class="tag g">Autodarts aktiv</span>' : ''}</div>
+    const D = cur.duo, duoBar = D ? `<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px">${[0, 1].map(i => { const st = i === D.i ? cur.s : D.slots[i].s, vv = g.view(st); return `<div style="padding:10px 12px;border-radius:14px;background:var(--bg2);${i === D.i ? 'box-shadow:0 0 0 2px var(--red)' : 'opacity:.75'}"><b style="font-size:14px">${i === D.i ? '▶ ' : ''}${esc(D.names[i])}</b><div style="font:700 20px Unbounded,sans-serif;margin-top:2px">${st.done ? 'fertig' : esc(vv.t)}</div></div>` }).join('')}</div>` : '';
+    p.innerHTML = `${duoBar}<div class="row" style="justify-content:space-between"><span class="gname">${esc(g.name)}${cur.goal != null ? ' · Ziel ' + esc(goalText(cur.g, cur.goal)) : ''}</span>${AD.state === 'an' ? '<span class="tag g">Autodarts aktiv</span>' : ''}</div>
       <div class="big">${esc(v.t)}</div><p class="sub">${esc(v.sub)}</p>${v.note ? `<div class="botline">${esc(v.note)}</div>` : ''}
       <div class="stats">${v.stats.map(([k, x]) => `<div><b>${esc(x)}</b><span>${k}</span></div>`).join('')}</div>
       ${t ? `<div class="live ${t.k}"><b>Coach</b><span>${esc(t.t)}</span></div>` : ''}

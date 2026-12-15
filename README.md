@@ -82,3 +82,10 @@ ArrowMind ist eine installierbare Web-App (PWA): `manifest.webmanifest`, Icons u
 - Android (Chrome): Banner bzw. Menü → „App installieren“
 - iPhone/iPad (Safari): Teilen → „Zum Home-Bildschirm“
 Die App startet im Vollbild mit eigenem Symbol und funktioniert offline.
+
+## Verein: Kader, Teams, Positionen
+
+- **Kader** (`am_roster`): alle Spieler des Vereins – mit Konto (automatisch beim Beitritt) oder vom Vereinsadmin/Trainer angelegt (ohne Konto). Spieler ohne Konto spielen Matches, Turniere, Liga-Spieltage und Trainings zu zweit mit und stehen in Elo und Ranglisten. Wer später ein Konto anlegt und beitritt, ordnet sich seinem Eintrag zu (`am_roster_claim`), seine Spiele bleiben erhalten.
+- **Positionen**: Vorsitz, Stellv. Vorsitz, Kassenwart, Sportwart, Trainer, Co-Trainer, Kapitän, Spieler. Trainer/Co-Trainer bekommen Trainerrechte; ernennen darf nur der Vereinsadmin (`am_roster_save`).
+- **Teams** (`am_teams`): Mannschaften mit eigenen Trainern; Trainingspläne gehen an den ganzen Verein, ein Team oder einen Spieler (`am_club_plans.for_team`). Spiele, Turniere, Elo und Ranglisten gelten für den ganzen Verein.
+- **Training zu zweit**: Jede Übung (außer Einstufungstest und Bot) abwechselnd zu zweit – je eine Aufnahme, getrennte Wertung; das Ergebnis des Partners geht mit `roster_id` in die Vereinsrangliste.

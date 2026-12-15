@@ -80,8 +80,14 @@
   let clubMembers = [];
   async function loadMembers() {
     clubMembers = [];
-    if (S.club && S.sb) { const { data } = await S.sb.from('am_club_members').select('user_id,name').eq('club_id', S.club.id).order('name'); clubMembers = (data || []).map(m => ({ id: m.user_id, name: m.name || 'Spieler' })) }
-    if (!clubMembers.some(m => m.id === (S.user && S.user.id))) clubMembers.unshift({ id: S.user ? S.user.id : null, name: (S.P && S.P.name) || 'Ich' });
+    if (S.club && S.sb) {
+      /* Kader des Vereins: Spieler mit Konto (Konto-ID) und vom Verein angelegte Spieler (Kader-ID) */
+      let { data, error } = await S.sb.from('am_roster').select('id,name,user_id,team_id,position').eq('club_id', S.club.id).order('name');
+      if (error || !data) { const r = await S.sb.from('am_club_members').select('user_id,name').eq('club_id', S.club.id).order('name'); data = (r.data || []).map(m => ({ user_id: m.user_id, name: m.name })) }
+      clubMembers = data.map(m => ({ id: m.user_id || m.id, rid: m.id || null, name: m.name || 'Spieler', team: m.team_id || null, pos: m.position || '', account: !!m.user_id }));
+      const me = S.user && S.user.id, i = clubMembers.findIndex(m => m.id === me); if (i > 0) clubMembers.unshift(clubMembers.splice(i, 1)[0]);
+    }
+    if (!clubMembers.some(m => m.id === (S.user && S.user.id))) clubMembers.unshift({ id: S.user ? S.user.id : null, name: (S.P && S.P.name) || 'Ich', account: true });
   }
   const pSel = (id, def) => { const g = def === undefined; return `<select data-ps="${id}" style="${SEL}">${clubMembers.map(m => `<option value="m:${esc(m.id || '')}"${!g && def === m.id ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}<option value="g:"${g ? ' selected' : ''}>Gast …</option></select><input data-pg="${id}" placeholder="Name des Gasts" maxlength="24"${g ? '' : ' hidden'} style="margin-top:6px">` };
   const readP = (root, id) => { const s = root.querySelector(`[data-ps="${id}"]`), v = s.value; if (v.startsWith('g:')) { const n = root.querySelector(`[data-pg="${id}"]`).value.trim(); return { name: n || 'Gast' } } const m = clubMembers.find(x => 'm:' + (x.id || '') === v); return { id: m.id, name: m.name } };
