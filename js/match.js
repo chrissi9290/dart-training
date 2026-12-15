@@ -25,7 +25,7 @@
       if (score === 180) P.n180++; else if (score >= 140) P.n140++; else if (score >= 100) P.n100++; else if (score >= 60) P.n60++;
       st.lv[k] = (st.lv[k] || 0) + 1; if (st.lv[k] <= 3) { P.f9p += score; P.f9d += darts }
       st.legDarts[s] += darts;
-      st.log.push({ s, k, score, rest, bust, out, darts });
+      st.log.push({ s, k, score, rest, bust, out, darts, leg: st.legNo });
       if (!out) st.rem[s] = bust ? rest : nr;
       st.pi[s] = (st.pi[s] + 1) % cfg.sides[s].players.length;
       if (out) { P.co++; P.hi = Math.max(P.hi, rest); P.legs++; const ld = st.legDarts[s]; P.best = P.best ? Math.min(P.best, ld) : ld; legWon(s) }
@@ -174,23 +174,30 @@
     const cur = st.turn, curP = cfg.sides[cur].players[st.pi[cur]] || {}, rest = st.rem[cur];
     const v = inp === '' ? null : +inp, bad = v != null && (v > 180 || IMPOS.includes(v)), isOut = v != null && v === rest && canFinish(rest, cfg.out), isBust = v != null && !bad && !isOut && (rest - v < 0 || rest - v === 0 || (cfg.out !== 'single' && rest - v === 1));
     const last = st.log.slice(-1)[0];
-    const side = s => { const sd = cfg.sides[s], act = !st.done && st.turn === s, P0 = sd.players.map((_, i) => st.ps[s + '-' + i]), pts = P0.reduce((a, p) => a + p.pts, 0), dr = P0.reduce((a, p) => a + p.darts, 0), lastS = [...st.log].reverse().find(x => x.s === s);
-      return `<div class="card" style="${act ? 'box-shadow:0 0 0 2px var(--red),var(--sh2)' : 'opacity:.8'}"><div class="row" style="justify-content:space-between"><b style="font-size:17px">${esc(sd.name)}</b><span class="tag ${act ? '' : 'n'}">${cfg.sets ? 'Sets ' + st.sets[s] + ' · ' : ''}Legs ${st.legs[s]}</span></div>
-        ${sd.players.length > 1 ? `<p class="note" style="margin-top:4px">${sd.players.map((p, i) => i === st.pi[s] ? `<b style="color:var(--ink)">▸ ${esc(p.name)}</b>` : esc(p.name)).join(' · ')}</p>` : ''}
-        <div class="big" style="font-size:clamp(54px,9vw,96px);margin:8px 0 2px">${st.rem[s]}</div>
-        <p class="sub">Ø ${dr ? (pts / dr * 3).toFixed(1) : '–'} · Darts im Leg ${st.legDarts[s]}${lastS ? ' · zuletzt ' + (lastS.bust ? 'Bust' : lastS.score) : ''}</p>
-        ${act && canFinish(st.rem[s], cfg.out) && cfg.out === 'double' && coWay(st.rem[s]) ? `<div class="botline" style="color:var(--grn);background:rgba(47,220,152,.1)">${esc(coWay(st.rem[s]))}</div>` : ''}</div>` };
     if (st.done) return finish(el, st);
-    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:14px"><span class="tag b">${cfg.tour ? esc(cfg.tour.title || 'Turnier') + ' · ' : ''}${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><div class="row"><button class="btn2 sm" id="mUndo"${M.inputs.length ? '' : ' disabled'}>Rückgängig</button><button class="btn2 sm" id="mQuit">Abbrechen</button></div></div>
-      <div class="grid g2">${side(0)}${side(1)}</div>
-      <div class="grid g2" style="margin-top:16px"><div class="panel">
-        <p class="eyebrow">Aufnahme von <b style="color:var(--ink)">${esc(curP.name || '')}</b> · Rest ${rest}</p>
-        <div class="big" style="font-size:clamp(44px,7vw,72px);margin:6px 0">${inp === '' ? '<span style="opacity:.25">0</span>' : esc(inp)}</div>
-        <p class="note" style="min-height:22px">${bad ? 'Diese Punktzahl ist mit 3 Darts nicht möglich.' : isOut ? 'Checkout! Mit OK bestätigen.' : isBust ? 'Überworfen – zählt 0.' : last ? 'Letzte Aufnahme: ' + esc(cfg.sides[last.s].players.length > 1 ? (st.ps[last.k] || {}).name : cfg.sides[last.s].name) + ' ' + (last.bust ? 'Bust' : last.score) : ''}</p>
-        ${DT.AD.state === 'an' ? `<div class="chips" style="margin:6px 0 10px">${adBuf.map(d => `<span>${DT.nm(d)}</span>`).join('') || '<span class="note" style="background:none;font:14px Inter">Autodarts verbunden – Darts werden automatisch eingetragen</span>'}</div>` : ''}
-        ${ask ? `<div class="msg" style="margin:10px 0"><b>Mit wie vielen Darts gecheckt?</b><div class="row" style="margin-top:10px">${[1, 2, 3].filter(n => n >= minDarts(rest)).map(n => `<button class="btn sm" data-dc="${n}">${n} Dart${n > 1 ? 's' : ''}</button>`).join('')}<button class="btn2 sm" data-dc="x">Abbrechen</button></div></div>` : keypad()}
-        <div class="row" style="margin-top:10px"><button class="btn2 sm" id="mRest"${canFinish(rest, cfg.out) ? '' : ' disabled'}>Rest ${rest} gecheckt</button><button class="btn2 sm" id="mZero">0 / Bust</button></div></div>
-        ${statTable(cfg, st)}</div>`;
+    const lg = st.log.filter(x => x.leg === st.legNo), vs = [0, 1].map(s => lg.filter(x => x.s === s));
+    const sideAvg = s => { const P0 = cfg.sides[s].players.map((_, i) => st.ps[s + '-' + i]), pts = P0.reduce((a, p) => a + p.pts, 0), dr = P0.reduce((a, p) => a + p.darts, 0); return dr ? (pts / dr * 3).toFixed(2).replace('.', ',') : '–' };
+    const legAvg = s => { const d = vs[s].reduce((a, x) => a + x.darts, 0), p = vs[s].reduce((a, x) => a + (x.bust ? 0 : x.score), 0); return d ? (p / d * 3).toFixed(2).replace('.', ',') : '–' };
+    const best = s => { const b = cfg.sides[s].players.map((_, i) => st.ps[s + '-' + i].best).filter(Boolean); return b.length ? Math.min(...b) + ' D' : '–' };
+    const rows = Math.max(vs[0].length, vs[1].length), cum = [0, 0], sheet = [`<div class="sr"><i></i><b>${cfg.start}</b><em>0</em><i></i><b>${cfg.start}</b></div>`];
+    for (let i = 0; i < rows; i++) { const c = [0, 1].map(s => { const x = vs[s][i]; if (!x) return ['', '']; cum[s] += x.darts; return [x.bust ? '<s>' + x.score + '</s>' : x.out ? '<u>' + x.score + '</u>' : x.score, x.bust ? x.rest : x.rest - x.score] });
+      sheet.push(`<div class="sr"><i>${c[0][0]}</i><b>${c[0][1]}</b><em>${Math.max(cum[0], cum[1])}</em><i>${c[1][0]}</i><b>${c[1][1]}</b></div>`) }
+    const nmLine = s => { const sd = cfg.sides[s]; return sd.players.length > 1 ? `<small>${sd.players.map((p, i) => i === st.pi[s] ? '▸ ' + esc(p.name) : esc(p.name)).join(' · ')}</small>` : '' };
+    const hint = bad ? 'Nicht mit 3 Darts möglich' : isOut ? 'Checkout! ✓ drücken' : isBust ? 'Überworfen – zählt 0' : canFinish(rest, cfg.out) && cfg.out === 'double' && coWay(rest) ? 'Weg: ' + coWay(rest) : '';
+    el.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="tag b">${cfg.tour ? esc(cfg.tour.title || 'Turnier') + ' · ' : ''}${cfg.kind === 'training' ? 'Doppel-Training' : cfg.form === 'double' ? 'Doppel' : cfg.form === 'bot' ? 'Gegen Bot' : 'Einzel'} · ${cfg.start} · ${{ double: 'Double', single: 'Single', master: 'Master' }[cfg.out]} Out · First to ${cfg.legs}${cfg.sets ? ' · Sets ' + cfg.sets : ''}</span><button class="btn2 sm" id="mQuit">Abbrechen</button></div>
+      <div class="sb">
+        <div class="sbHead">${[0, 1].map(s => `<div class="${st.turn === s ? 'on' : ''}"><span>${st.turn === s ? '▶ ' : ''}${esc(cfg.sides[s].name)}</span>${nmLine(s)}</div>`).join('')}</div>
+        <div class="sbTop"><div class="sbRem${st.turn === 0 ? ' on' : ''}">${st.rem[0]}</div><div class="sbLegs">${cfg.sets ? `<small>Sets</small><b>${st.sets[0]} - ${st.sets[1]}</b>` : ''}<small>Legs</small><b>${st.legs[0]} - ${st.legs[1]}</b></div><div class="sbRem${st.turn === 1 ? ' on' : ''}">${st.rem[1]}</div></div>
+        <div class="sbStats">${[0, 1].map(s => `<div><small>Spiel</small>Ø ${sideAvg(s)}</div><div><small>Leg</small>Ø ${legAvg(s)}</div><div><small>Best</small>${best(s)}</div>`).join('')}</div>
+        <div class="sbSheet" id="sbSheet">${sheet.join('')}</div>
+        ${DT.AD.state === 'an' ? `<div class="chips" style="padding:8px">${adBuf.map(d => `<span>${DT.nm(d)}</span>`).join('') || '<span class="note" style="background:none;font:14px Inter">Autodarts verbunden – Darts kommen automatisch</span>'}</div>` : ''}
+        <div class="sbIn"><div class="sbVal${bad ? ' bad' : ''}">${inp === '' ? `<span>${esc(curP.name || '')}: Score eingeben …</span>` : esc(inp)}${hint ? `<small>${esc(hint)}</small>` : ''}</div><button id="mUndo"${M.inputs.length ? '' : ' disabled'}>Rückgängig</button><button id="mRest"${canFinish(rest, cfg.out) ? '' : ' disabled'}>Rest-Score</button></div>
+        ${ask ? `<div class="sbAsk"><b>Mit wie vielen Darts gecheckt?</b><div class="row" style="margin-top:12px;justify-content:center">${[1, 2, 3].filter(n => n >= minDarts(rest)).map(n => `<button class="btn" data-dc="${n}">${n} Dart${n > 1 ? 's' : ''}</button>`).join('')}<button class="btn2" data-dc="x">Zurück</button></div></div>`
+        : `<div class="sbPad"><div class="sbQ">${[26, 81, 83, 41, 85, 95, 45, 100, 121, 60, 140, 180].map(v => `<button data-q="${v}">${v}</button>`).join('')}</div><div class="sbN">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}</button>`).join('')}<button data-n="del">‹</button><button data-n="0">0</button><button data-n="ok" class="ok">✓</button></div></div>`}
+        <div class="sbFoot"><button id="mZero">0 / Bust</button></div>
+      </div>
+      <div style="margin-top:16px">${statTable(cfg, st)}</div>`;
+    const sh = el.querySelector('#sbSheet'); if (sh) sh.scrollTop = sh.scrollHeight;
     bindPlay(el, rest, cfg);
   }
   const statTable = (cfg, st) => { const keys = Object.keys(st.ps).filter(k => !st.ps[k].bot || true);
