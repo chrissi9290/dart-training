@@ -1,4 +1,4 @@
-/* ArrowMind – Vereinsturniere nach DartPulse-Regeln: Gruppenphase, K.-o., Boards mit Leitstand und Board-Bildschirm */
+/* ArrowMind – Vereinsturniere Gruppenphase, K.-o., Boards mit Leitstand und Board-Bildschirm */
 (() => {
   const S = DT.Store;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -6,7 +6,7 @@
   const ok = () => !!(S.user && S.user.cloud && S.sb);
   const LET = 'ABCDEFGHIJKLMNOP';
 
-  /* ---------- Regeln (wie DartPulse) ---------- */
+  /* ---------- Regeln ---------- */
   const TIEBREAK = { diff: 'Leg-Differenz', h2h: 'Direkter Vergleich', lf: 'Gewonnene Legs', wins: 'Siege', avg: '3-Dart-Average' };
   const KO_KEYS = [['early', 'Frühe Runden'], ['r16', 'Achtelfinale'], ['qf', 'Viertelfinale'], ['sf', 'Halbfinale'], ['final', 'Finale'], ['third', 'Spiel um Platz 3']];
   const SEED_G = { random: 'Ausgelost', ranked: 'Nach Vereinsrangliste (Topf-System)' };
@@ -159,7 +159,7 @@
     const run = list.filter(t => t.status !== 'done'), fin = list.filter(t => t.status === 'done');
     const card = t => { const lg = t.data.mode === 'league', info = lg ? 'Liga-Spieltag · ' + esc(t.data.teams.H) + ' – ' + esc(t.data.teams.G) : `${MODE[t.data.mode] || ''}${t.data.rules && t.data.rules.ko && t.data.rules.ko.type === 'double' && t.data.mode !== 'groups' ? ' · Doppel-K.-o.' : ''} · ${t.data.play === 'double' ? 'Doppel' : 'Einzel'} · ${t.data.entrants.length} ${t.data.play === 'double' ? 'Teams' : 'Spieler'}`;
       return `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:12px 0;margin-top:8px"><div><b>${esc(t.name)}</b><p class="note">${info}${(t.boards || []).length ? ' · ' + t.boards.length + ' Boards' : ''}${t.status === 'done' && t.winner && !lg ? ' · Sieger: ' + esc((t.data.entrants.find(e => e.id === t.winner) || {}).name || '') : ''}</p></div><button class="${t.status === 'done' ? 'btn2' : 'btn'} sm" data-open="${t.id}">${t.status === 'done' ? 'Ansehen' : 'Öffnen'}</button></div>` };
-    el.innerHTML = `<div class="hello"><div><span class="tag b">${S.club ? esc(S.club.name) : 'Turniere'}</span><h2>Turniere</h2><p class="mut" style="margin-top:6px">Gruppenphase und K.-o. wie in DartPulse – auf einem oder mehreren Boards, Eingabe per Gesamtscore.</p></div><div class="row"><a class="btn2 sm" href="#brett">Board-Bildschirm</a><button class="btn2 sm" id="newL">Liga-Spieltag</button><button class="btn sm" id="newT">Neues Turnier</button></div></div>
+    el.innerHTML = `<div class="hello"><div><span class="tag b">${S.club ? esc(S.club.name) : 'Turniere'}</span><h2>Turniere</h2><p class="mut" style="margin-top:6px">Gruppenphase, K.-o. und Doppel-K.-o. – auf einem oder mehreren Boards, Eingabe per Gesamtscore.</p></div><div class="row"><a class="btn2 sm" href="#brett">Board-Bildschirm</a><button class="btn2 sm" id="newL">Liga-Spieltag</button><button class="btn sm" id="newT">Neues Turnier</button></div></div>
       ${msg ? `<div class="msg" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
       <div id="setup"></div>
       <div class="card"><h3>Laufende Turniere</h3>${run.map(card).join('') || '<p class="note" style="margin-top:8px">Keins.</p>'}</div>

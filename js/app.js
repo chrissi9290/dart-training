@@ -37,12 +37,12 @@
   ICO.link = '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>';
   const FEAT = [['coach', 'KI-Coach mit Live-Tipps', 'Erkennt, ob deine Darts links, rechts, zu hoch oder zu tief landen, und sagt dir während der Aufnahme, woran du arbeiten kannst. Täglicher Plan, wöchentlicher Bericht, Antworten von Gemini.', 'w3'],
     ['heat', 'Heatmap deiner Darts', 'Jeder Dart mit genauer Position: ArrowMind zeigt dir deine Gruppe auf T20, D16 oder Bull und wie viele Millimeter sie danebenliegt.', 'w3'],
-    ['bot', 'Bot-Gegner', '501 gegen einen Computer von Ø 40 bis Ø 90 – mit denselben Stärken wie in DartPulse.'],
+    ['bot', 'Bot-Gegner', '501 gegen einen Computer von Ø 40 bis Ø 90 – ideal zum Einspielen.'],
     ['chart', 'Fortschrittskurven', 'Schnitt, Triple-, Doppel- und Checkout-Quote über Wochen und Monate.'],
     ['plug', 'Autodarts direkt', 'Verbindung über die IP deines Board-Managers – ohne Erweiterung.'],
     ['target', '23 Trainings', 'JDC-Challenge, Cricket, 170-Leiter, Druck-Doppel, Setup-Training, 9-Darter-Jagd, Bob\'s 27 und mehr.'],
     ['cal', 'Aufgaben & Ranglisten', 'Tages- und Wochen-Aufgaben mit Erfahrungspunkten, Level und eine Wochen-Challenge gegen alle.'],
-    ['link', 'Mit DartPulse verbunden', 'Ergebnisse und dein Einstufungsspiel landen direkt in deiner Liga.']];
+    ['link', 'Für Vereine gemacht', 'Vereinsranglisten, Trainerbereich, Vereinsspiele, Turniere auf mehreren Boards und Liga-Spieltage.']];
   $('#featGrid').innerHTML = FEAT.map(([i, t, d, w]) => `<div class="card${w ? ' ' + w : ''}"><div class="ico"><svg viewBox="0 0 24 24">${ICO[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
   $('#gameList').innerHTML = Object.keys(G).filter(k => k !== 'test' && !DT.G[k].hidden).map(k => `<span>${esc(G[k].name)}</span>`).join('');
 
@@ -144,7 +144,6 @@
           <div id="dashPlans"></div>
           ${S.club ? `<div class="card tipcard"><span class="tag">Wochen-Challenge · ${esc(S.club.name)}</span><h3 style="margin-top:10px">${esc(G[ch.g].name)} · ${esc(ch.v)}</h3><p class="note" style="margin-top:6px">Dein ganzer Verein, eine Übung, eine Woche. Dein bestes Ergebnis zählt.</p>
             <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn(ch.g, ch.c)}>Mitspielen</button><a class="btn2 sm" href="#verein">Rangliste</a></div></div>` : ''}
-          ${dpCard()}
           <div class="card"><h3>Deine Stufen</h3>${Object.keys(SK).map(k => `<div class="lvl"><span>${SK[k]}</span><div class="bar"><i style="width:${lv[k] * 20}%"></i></div><span>${lv[k]}/5</span></div>`).join('')}${!p.lv ? '<p class="note">Vorläufig – nach dem Test genau.</p>' : ''}</div>
           <div class="card"><h3>Letzte 7 Tage</h3><div class="days">${days.map(d => `<div><i style="height:${Math.max(3, d.v / mx * 100)}%"></i>${d.l}</div>`).join('')}</div></div>
         </div>
@@ -197,11 +196,6 @@
     cur.r = r; cur.out = out; save();
     DT.Voice.say(r.txt.split(' · ')[0]);
     if (S.user && S.user.cloud && S.sb && cur.g !== 'test') S.queue({ t: 'insert', table: 'am_scores', row: { name: (p.name || 'Spieler').slice(0, 30), game: cur.g, variant: variantOf(cur.g, cur.c), score: r.v, low: !!G[cur.g].low, week: DT.Tasks.weekKey(Date.now()), club_id: S.club ? S.club.id : null } }).catch(e => console.warn(e));
-    const L = DT.Link, c0 = cur;
-    if (L && L.user && S.can('dartpulse')) {
-      (c0.g === 'bot' && c0.c.placement ? L.placement(c0, r).then(() => { c0.dp = 'Einstufung in DartPulse gespeichert: Ø ' + (+r.v).toFixed(1) }) : c0.g !== 'test' ? L.sendResult(c0.g, r).then(ok => { if (ok) c0.dp = 'An DartPulse gemeldet.' }) : Promise.resolve())
-        .catch(e => { c0.dp = 'DartPulse: ' + (e.message || e) }).then(() => { if (cur === c0 && view === 'training') renderGame() });
-    } else if (c0.g === 'bot' && c0.c.placement) c0.dp = 'Verbinde ArrowMind unter „Mehr“ mit DartPulse, damit die Einstufung in deiner Liga zählt.';
   };
   $('#board').addEventListener('click', e => {
     const t = e.target.closest('[data-n]'); if (!t || !cur || cur.s.done) return;
@@ -245,7 +239,6 @@
         ${r.lv ? `<div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))">${Object.keys(SK).map(k => `<div><b>${r.lv[k]}/5</b><span>${SK[k]}</span></div>`).join('')}</div>` : ''}
         ${o.msg ? `<div class="msg" style="margin-top:14px">${esc(o.msg)}</div>` : ''}
         ${o.tasks ? `<div class="msg" style="margin-top:10px">Aufgabe geschafft: ${o.tasks.map(t => esc(t.txt) + ' (+' + t.xp + ' XP)').join(', ')}</div>` : ''}
-        ${cur.dp ? `<div class="msg ${/DartPulse:/.test(cur.dp) ? 'e' : /Verbinde/.test(cur.dp) ? 'w' : ''}" style="margin-top:10px">${esc(cur.dp)}</div>` : ''}
         ${o.tip ? `<div class="live warn" style="margin-top:12px"><b>Coach</b><span>${esc(o.tip)}</span></div>` : ''}
         <div class="row" style="margin-top:16px">${cur.g !== 'test' ? '<button class="btn" id="again">Nochmal</button>' : ''}<button class="${cur.g === 'test' ? 'btn' : 'btn2'}" id="toDash">Zum Dashboard</button><button class="btn2" id="toLib">Andere Übung</button></div>`;
       const a = $('#again'); if (a) a.onclick = () => { const c = Object.assign({}, cur.c); if (c.rand) delete c.list; start(cur.g, c, { goal: cur.goal, low: cur.low, sk: cur.sk, pb: cur.pb }) };
@@ -309,17 +302,6 @@
     root.querySelectorAll('[data-lbg]').forEach(b => b.onclick = () => { lbGame = b.dataset.lbg; lbVar = null; renderStats() });
     root.querySelectorAll('[data-lbv]').forEach(b => b.onclick = () => { lbVar = b.dataset.lbv; renderStats() });
     bindStarts(root); lbLoad();
-  };
-
-  /* ---------- DartPulse ---------- */
-  const PLACE = () => G.bot.presets.find(x => x.c.placement).c;
-  const dpCard = () => {
-    const L = DT.Link;
-    if (!S.can('dartpulse')) return lockCard('DartPulse-Liga', 'Die Verbindung zu DartPulse');
-    if (!L || !L.user) return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>DartPulse-Liga</h3><p class="note" style="margin-top:4px">Verbinde dein Liga-Konto: Ergebnisse und Einstufung landen dann direkt in DartPulse.</p></div></div><div class="row" style="margin-top:14px"><a class="btn2 sm" href="#einstellungen">Verbinden</a></div></div>`;
-    const pr = L.profile || {};
-    return `<div class="card"><div class="dp"><div class="logo2">DP</div><div><h3>${esc(pr.name || 'DartPulse')}</h3><p class="note" style="margin-top:4px">${pr.placement_avg != null ? 'Liga-Einstufung: <b style="color:var(--ink)">Ø ' + esc((+pr.placement_avg).toFixed(1)) + '</b> · ' + dDE(pr.placement_at) : 'Noch keine Liga-Einstufung'}</p></div></div>
-      <div class="row" style="margin-top:14px"><button class="${pr.placement_avg != null ? 'btn2' : 'btn'} sm" ${startBtn('bot', PLACE())}>${pr.placement_avg != null ? 'Einstufung wiederholen' : 'Einstufungsspiel starten'}</button><span class="tag g">verbunden</span></div></div>`;
   };
 
   /* ---------- Heatmap ---------- */
@@ -509,13 +491,12 @@
         <div class="card"><h3>Sprachansage</h3><p class="note" style="margin-top:4px">${DT.Voice.ok() ? 'Sagt Treffer, Restwerte, Ziele und den Bot an.' : 'Dein Browser unterstützt keine Sprachausgabe.'}</p>
           <label class="check"><input type="checkbox" id="vOn" ${DT.Voice.on() ? 'checked' : ''}>Ansage im Training</label>
           <label class="check"><input type="checkbox" id="vTips" ${DT.Voice.tips() ? 'checked' : ''}>Coach-Tipps vorlesen</label></div>
-        <div class="card" id="dpBox"></div>
         <div class="card"><h3>Daten</h3><p class="note" style="margin-top:4px">Sichern oder auf ein anderes Gerät übertragen.</p>
           <div class="row" style="margin-top:12px"><button class="btn2" id="exp">Daten kopieren</button><button class="btn2" id="rst">Alle Daten löschen</button></div>
           <label for="imp">Daten einfügen</label><textarea id="imp" placeholder="Kopierte Daten hier einfügen"></textarea>
           <div class="row" style="margin-top:10px"><button class="btn2" id="impGo">Übernehmen</button></div><div id="dMsg" style="margin-top:10px"></div></div>
       </div></div>`;
-    adUI(); dpBox(); appUI();
+    adUI(); appUI();
     $('#vOn').onchange = e => DT.Voice.set(e.target.checked); $('#vTips').onchange = e => DT.Voice.setTips(e.target.checked);
     $('#adGo').onclick = () => AD.connect($('#ip').value);
     $('#adStop').onclick = () => AD.disconnect();
@@ -523,27 +504,6 @@
     $('#exp').onclick = () => navigator.clipboard.writeText(JSON.stringify(p)).then(() => $('#dMsg').innerHTML = '<div class="msg">Daten kopiert.</div>', () => $('#dMsg').innerHTML = '<div class="msg e">Kopieren nicht erlaubt.</div>');
     $('#impGo').onclick = () => { try { S.importData($('#imp').value); $('#dMsg').innerHTML = '<div class="msg">Daten übernommen.</div>' } catch (e) { $('#dMsg').innerHTML = '<div class="msg e">Das sind keine gültigen Daten.</div>' } };
     $('#rst').onclick = () => { if (!resetStep) { resetStep = 1; $('#rst').textContent = 'Wirklich alles löschen?'; return } resetStep = 0; S.resetData(); renderSettings(); $('#dMsg').innerHTML = '<div class="msg">Alle Trainingsdaten gelöscht.</div>' };
-  };
-
-  const dpBox = () => {
-    const b = $('#dpBox'), L = DT.Link; if (!b) return;
-    if (!S.can('dartpulse')) { b.outerHTML = lockCard('DartPulse', 'Die Verbindung zu DartPulse'); return }
-    if (L && L.user) {
-      const pr = L.profile || {};
-      b.innerHTML = `<div class="dp"><div class="logo2">DP</div><div><h3>DartPulse verbunden</h3><p class="note" style="margin-top:4px">${esc(pr.name || L.user.email)}${pr.placement_avg != null ? ' · Einstufung Ø ' + esc((+pr.placement_avg).toFixed(1)) : ''}</p></div></div>
-        <label class="check"><input type="checkbox" id="dpSend" ${L.sendOn() ? 'checked' : ''}>Trainingsergebnisse an DartPulse melden</label>
-        <p class="note" style="margin-top:8px">Das Einstufungsspiel (Bot Ø 65, Best of 5) trägt deinen Average als Liga-Einstufung ein – genau wie in DartPulse.</p>
-        <div class="row" style="margin-top:12px"><button class="btn sm" ${startBtn('bot', PLACE())}>Einstufungsspiel</button><button class="btn2 sm" id="dpOut">Trennen</button></div>`;
-      $('#dpSend').onchange = e => L.setSend(e.target.checked);
-      $('#dpOut').onclick = async () => { await L.logout(); dpBox() };
-      bindStarts(b);
-    } else {
-      b.innerHTML = `<div class="dp"><div class="logo2">DP</div><div><h3>Mit DartPulse verbinden</h3><p class="note" style="margin-top:4px">Melde dich mit deinem DartPulse-Konto an. Der Login bleibt nur in diesem Browser.</p></div></div>
-        <form id="dpForm"><label for="dpMail">E-Mail (DartPulse)</label><input id="dpMail" type="email" autocomplete="email" required>
-        <label for="dpPw">Passwort (DartPulse)</label><input id="dpPw" type="password" autocomplete="current-password" required>
-        <div id="dpErr" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn" type="submit">Verbinden</button></div></form>`;
-      $('#dpForm').onsubmit = async e => { e.preventDefault(); $('#dpErr').innerHTML = '<p class="note">Verbinde …</p>'; try { await L.login($('#dpMail').value.trim(), $('#dpPw').value); dpBox() } catch (x) { $('#dpErr').innerHTML = `<div class="msg e">${esc(x.message || x)}</div>` } };
-    }
   };
 
   /* ---------- Autodarts-Status ---------- */
@@ -563,7 +523,6 @@
     await S.meta(); notice();
     if (ok && blockedOut()) return;
     if (ok && pendingCode() && S.user.cloud && !S.club) { try { await DT.Club.join(pendingCode()) } catch (e) {} }
-    DT.Link.init().then(() => { if (view === 'dashboard') renderDash(); if (view === 'einstellungen') dpBox() });
     if (ok) { C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip) AD.connect(ip) }
     adUI(); route(); S.offlineUI(); S.flush();
   })();

@@ -4,7 +4,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dDE = t => t ? new Date(t).toLocaleDateString('de-DE') : '–';
   const ago = t => { if (!t) return '–'; const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen' };
-  const FEAT = { ai: 'KI-Coach (Gemini)', leaderboard: 'Ranglisten & Wochen-Challenge', dartpulse: 'DartPulse-Verbindung', bot: 'Gegen den Bot', heat: 'Heatmap & Fortschrittskurven' };
+  const FEAT = { ai: 'KI-Coach (Gemini)', leaderboard: 'Ranglisten & Wochen-Challenge', bot: 'Gegen den Bot', heat: 'Heatmap & Fortschrittskurven' };
   const PLAN = { free: 'Kostenlos', premium: 'Premium', lifetime: 'Premium (dauerhaft)' };
   const money = (v, cur) => (+v || 0).toLocaleString('de-DE', { style: 'currency', currency: cur || 'EUR' });
   const paypalUrl = (pp, amount) => { if (!pp) return ''; let u = pp.trim(); if (!/^https?:\/\//.test(u)) u = 'https://paypal.me/' + u.replace(/^@/, ''); return u.replace(/\/$/, '') + '/' + (+amount).toFixed(2) + 'EUR' };

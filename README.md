@@ -1,6 +1,6 @@
 # ArrowMind
 
-KI-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, 23 Trainings inklusive Bot-Gegner, JDC-Challenge, Cricket, 170-Leiter, Druck-Doppel, Setup-Training, Zufalls-Ziele und 9-Darter-Jagd, Tages-/Wochen-Aufgaben mit XP und Level, Ranglisten mit Wochen-Challenge, Sprachansage, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Heatmap des Trefferbilds, Fortschrittskurven – Autodarts direkt über den Board-Manager und Verbindung zur Liga DartPulse.
+KI-Trainingscenter für Steeldart: Startseite, Anmeldung, Dashboard mit Tagesplan, 23 Trainings inklusive Bot-Gegner, JDC-Challenge, Cricket, 170-Leiter, Druck-Doppel, Setup-Training, Zufalls-Ziele und 9-Darter-Jagd, Tages-/Wochen-Aufgaben mit XP und Level, Ranglisten mit Wochen-Challenge, Sprachansage, Einstufungstest, Coach mit Live-Tipps und Wochenbericht, Heatmap des Trefferbilds, Fortschrittskurven – Autodarts optional über den Board-Manager.
 
 Online: https://chrissi9290.github.io/dart-training/
 
@@ -20,7 +20,6 @@ Online: https://chrissi9290.github.io/dart-training/
 | `js/tour.js` | Vereinsturniere: Jeder gegen Jeden (auch Hin & Rück) oder K.-o., Einzel oder Doppel, Tabelle, Turnierbaum |
 | `js/club.js` | Vereine: beitreten per Code, gründen, Mitglieder, Rollen, Trainingspläne, Spielerstatistik für Trainer |
 | `js/admin.js` | Adminbereich (Übersicht, Mitglieder, Einstellungen, Bezahlung) und Seite „Mitgliedschaft“ |
-| `js/link.js` | Verbindung zu DartPulse: Trainingsergebnisse und Liga-Einstufung (Bot Ø 65, Best of 5) |
 | `js/app.js` | Oberfläche |
 | `supabase/schema.sql` | Tabelle für Online-Konten |
 | `supabase/functions/coach/` | KI-Coach (Claude) als Edge Function |
@@ -41,8 +40,6 @@ Im Supabase-Dashboard unter Authentication → URL Configuration muss die Site U
 Die Edge Function `coach` nutzt Google Gemini (kostenlos) über das Secret `GEMINI_API_KEY`. Ist zusätzlich `ANTHROPIC_API_KEY` gesetzt, antwortet Claude. Secrets: Supabase → Edge Functions → Secrets.
 Der API-Schlüssel bleibt auf dem Server. Jede Anfrage kostet ein paar Cent API-Guthaben.
 
-## DartPulse
-Unter „Mehr“ meldet man sich mit dem DartPulse-Konto an. Ergebnisse landen in `training_results` (Modus „ArrowMind · …“), das Einstufungsspiel setzt `profiles.placement_avg` wie das Einstufungsspiel in DartPulse.
 
 ## Admin & Bezahlung
 Admins stehen in der Tabelle `am_admins`. Seiten-Einstellungen und Preise liegen in `am_settings` (`site`, `pricing`), Mitgliedschaften in `am_members` (Plan, bezahlt bis, gesperrt). Die Mitgliederliste kommt über die Funktion `am_member_list()`, die nur für Admins Daten liefert. Bezahlt wird vorerst per PayPal.me, freigeschaltet wird im Adminbereich.
@@ -56,7 +53,7 @@ Tabelle `am_matches` (Spielform, Einstellungen, Seiten, Ergebnis, Statistik je S
 ## Turniere & Rangliste
 Tabelle `am_tournaments` (Spielplan und Ergebnisse als JSON). Turnierspiele laufen über die Match-Eingabe und landen zusätzlich in `am_matches`. Die Vereinsrangliste (Elo, Start 1000, K=32) wird aus allen Matches zwischen angemeldeten Vereinsmitgliedern berechnet.
 
-## Turniere (wie DartPulse)
+## Turniere
 
 - Ablauf: Gruppenphase + K.-o., nur K.-o. oder nur Gruppen (Jeder gegen Jeden)
 - Gruppen: nach Größe oder Anzahl, Auslosung oder Topf-System nach Elo, Hin-/Rückspiel, Punkte für Sieg und Niederlage, bis zu 4 Tiebreaks (Leg-Differenz, direkter Vergleich, Legs, Siege, Average), Weiterkommende je Gruppe und Lucky Loser

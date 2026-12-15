@@ -54,7 +54,7 @@
     },
     /* Seiten-Einstellungen, Admin-Status und Mitgliedschaft */
     site: { notice: '', registration: true, aiCoach: true, challenge: '' },
-    pricing: { active: false, month: 4.99, year: 39.99, currency: 'EUR', paypal: '', trialDays: 14, premium: ['ai', 'leaderboard', 'dartpulse'], note: '' },
+    pricing: { active: false, month: 4.99, year: 39.99, currency: 'EUR', paypal: '', trialDays: 14, premium: ['ai', 'leaderboard'], note: '' },
     isAdmin: false, member: null, created: null, club: null, clubRole: null,
     async meta() {
       if (!S.sb) return;

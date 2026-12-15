@@ -178,7 +178,7 @@ window.DT = window.DT || {};
     res: s => ({ v: s.pts, txt: s.pts + ' Punkte · ' + s.outs + ' Checks' })
   };
 
-  /* Bot-Gegner – gleiche Geometrie und Stufen wie DartPulse */
+  /* Bot-Gegner – Gauß-Streuung je Stärke */
   const RB = { bull: 6.35, outer: 15.9, tIn: 99, tOut: 107, dIn: 162, dOut: 170 };
   const segmentAt = (x, y) => {
     const r = Math.hypot(x, y);
@@ -216,9 +216,9 @@ window.DT = window.DT || {};
     if (s.starter === 1) botVisit(s);
   };
   G.bot = {
-    name: 'Gegen den Bot', cat: 'sc', sk: 'sc', desc: '501 Double-Out gegen einen Computer mit einstellbarem Schnitt. Gleiche Bot-Stärken wie in DartPulse.',
+    name: 'Gegen den Bot', cat: 'sc', sk: 'sc', desc: '501 Double-Out gegen einen Computer mit einstellbarem Schnitt.',
     presets: [[40, 2], [50, 2], [60, 2], [70, 2], [80, 2], [90, 2]].map(([a, l]) => ({ l: 'Ø ' + a, c: { avg: a, sigma: LEVELS.find(x => x[0] === a)[1], legs: l, start: 501, rand: 'seed' } }))
-      .concat({ l: 'Liga-Einstufung', c: { avg: 65, sigma: 12.15, legs: 3, start: 501, placement: true, rand: 'seed' } }),
+      .concat({ l: 'Einstufung Ø 65', c: { avg: 65, sigma: 12.15, legs: 3, start: 501, placement: true, rand: 'seed' } }),
     goals: [35, 45, 58, 70, 85],
     init(c) { const s = { c, leg: 0, starter: 0, legs: [0, 0], p: { rem: c.start, vs: c.start, k: 0 }, b: { rem: c.start, vs: c.start }, bv: 0, pPts: 0, pDarts: 0, bPts: 0, bDarts: 0, coAtt: 0, coHit: 0, botLast: null, done: 0 }; return s },
     apply(s, d) {
