@@ -312,7 +312,7 @@
   const lockCard = (title, what) => `<div class="card"><h3>${esc(title)}</h3><p class="note" style="margin-top:8px">${esc(what)} gehört zu Premium.</p><div class="row" style="margin-top:12px"><a class="btn sm" href="#mitgliedschaft">Mitgliedschaft ansehen</a></div></div>`;
   const notice = () => { const n = (S.site.notice || '').trim(); $('#notice').hidden = !n; $('#noticeTxt').textContent = n };
   const blockedOut = () => { if (S.member && S.member.blocked) { S.logout().then(() => { location.hash = 'login'; route(); setTimeout(() => alertBox('Dein Konto ist gesperrt. Bitte wende dich an den Admin.'), 50) }); return true } return false };
-  DT.App = { notice, lbCard: () => lbCard(), bindLb: r => bindLb(r), start: (g, c, x) => start(g, c, x), nav: () => navRender(view) };
+  DT.App = { notice, setDuo: p => { duo = p }, lbCard: () => lbCard(), bindLb: r => bindLb(r), start: (g, c, x) => start(g, c, x), nav: () => navRender(view) };
 
   /* ---------- Ranglisten ---------- */
   const variantOf = (g, c) => presetLabel(g, c).replace(/^ · /, '');

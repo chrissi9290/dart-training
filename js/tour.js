@@ -141,8 +141,8 @@
   const stageLabel = m => ({ ko3: () => 'Spiel um Platz 3', ko: () => roundName(m.round, maxR('ko')), wb: () => 'Gewinnerrunde · ' + roundName(m.round, maxR('wb')), lb: () => m.round === maxR('lb') ? 'Verliererrunde · Finale' : 'Verliererrunde ' + m.round, gf: () => 'Großes Finale', lg: () => 'Spiel ' + (m.slot + 1) + ' · ' + ((T.data.blocks || [])[m.round - 1] || '') }[m.stage] || (() => 'Gruppe ' + (LET[m.group_no - 1] || m.group_no)))();
   const avgMap = () => { const a = new Map(); MS.forEach(m => { if (!m.stats || !m.stats.players) return; m.stats.players.forEach(p => { const e = p.side === 0 ? m.a : m.b, x = a.get(e) || { p: 0, d: 0 }; x.p += (p.avg || 0) * (p.darts || 0) / 3; x.d += p.darts || 0; a.set(e, x) }) }); return new Map([...a].map(([k, v]) => [k, v.d ? v.p / v.d * 3 : 0])) };
   function queue() {
-    const busy = busySet();
-    return MS.filter(m => m.a && m.b && m.a !== 'BYE' && m.b !== 'BYE' && m.status !== 'done' && !m.board && !m.bye).sort((a, b) => prio(a) - prio(b) || (a.group_no || 0) - (b.group_no || 0) || (a.slot || 0) - (b.slot || 0)).map(m => Object.assign({}, m, { blocked: pk(m.a).concat(pk(m.b)).some(k => busy.has(k)) }));
+    const busy = busySet(), lgOpen = MS.filter(m => m.stage === 'lg' && m.status !== 'done').map(m => m.round), lgNow = lgOpen.length ? Math.min(...lgOpen) : 0;
+    return MS.filter(m => !(m.stage === 'lg' && T && T.data.fmt === 'liga' && m.round > lgNow)).filter(m => m.a && m.b && m.a !== 'BYE' && m.b !== 'BYE' && m.status !== 'done' && !m.board && !m.bye).sort((a, b) => prio(a) - prio(b) || (a.group_no || 0) - (b.group_no || 0) || (a.slot || 0) - (b.slot || 0)).map(m => Object.assign({}, m, { blocked: pk(m.a).concat(pk(m.b)).some(k => busy.has(k)) }));
   }
   const onBoard = nr => MS.filter(m => m.board === nr && m.status !== 'done').sort((a, b) => new Date(b.called_at || 0) - new Date(a.called_at || 0))[0];
   const liveTxt = m => { const l = m.live; if (!l) return '<span class="tag b">aufgerufen – wartet auf Start</span>'; return `<span class="tag">LIVE</span> ${l.sets ? 'Sets ' + l.sets[0] + ':' + l.sets[1] + ' · ' : ''}Legs <b>${l.legs[0]} : ${l.legs[1]}</b> · Rest ${l.rem[0]} / ${l.rem[1]}` };
@@ -262,7 +262,9 @@
     box.innerHTML = `<form class="card" id="fL" style="margin-bottom:16px"><h3>Liga-Spieltag</h3><p class="note" style="margin-top:4px">Zwei Mannschaften mit fester Aufstellung, Einzel und Doppel wie am Ligaabend – zur Vorbereitung oder als vereinsinternes Duell.</p>
       <div class="grid g2" style="margin-top:12px"><div><label>Name</label><input name="name" maxlength="60" value="Spieltag ${new Date().toLocaleDateString('de-DE')}"></div>
         <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><label>Heim</label><input name="home" maxlength="30" value="${esc(S.club ? S.club.name : 'Heim')}"></div><div><label>Gast</label><input name="guest" maxlength="30" value="Gast"></div></div></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:4px">
+      <div style="margin-top:4px"><label>Format</label>${sel('fmt', [['liga', 'Ligaformat: 4 Stammspieler + bis 4 Ersatz · Block 1 – 2 Doppel – Block 2'], ['frei', 'Freier Spieltag (Anzahl Spieler, Einzel und Doppel frei wählbar)']], 'liga')}</div>
+      <p class="note lgLiga" style="margin-top:6px">Block 1: jeder Stammspieler spielt 2 Einzel (1–1, 2–2, 3–3, 4–4, dann 1–2, 2–1, 3–4, 4–3) · danach 2 Doppel · Block 2 wieder 8 Einzel. Ersatzspieler können ab dem Doppel eingewechselt werden – auch wieder raus und rein.</p>
+      <div class="grid lgFree" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-top:4px">
         <div><label>Spieler je Team</label>${sel('n', [2, 3, 4, 5, 6, 8].map(v => [v, v]), 4)}</div>
         <div><label>Einzel je Spieler</label>${sel('rounds', [1, 2, 3, 4].map(v => [v, v + (v === 1 ? ' Einzel' : ' Einzel')]), 2)}</div>
         <div><label>Doppel</label>${sel('dbl', [0, 1, 2, 3, 4].map(v => [v, v ? v + ' Doppel' : 'keine']), 2)}</div>
@@ -275,36 +277,48 @@
       <div id="lErr" style="margin-top:12px"></div><div class="row" style="margin-top:14px"><button class="btn" type="submit">Spieltag anlegen</button></div></form>`;
     const f = box.querySelector('#fL'), lu = box.querySelector('#lineup');
     const val = (n, d) => f[n] ? f[n].value : d;
+    const liga = () => f.fmt.value === 'liga';
     const draw = () => {
-      const n = +f.n.value, d = +f.dbl.value, keep = {}; lu.querySelectorAll('input,select').forEach(x => keep[x.name] = x.value);
+      box.querySelectorAll('.lgFree').forEach(x => x.hidden = liga()); box.querySelectorAll('.lgLiga').forEach(x => x.hidden = !liga());
+      const n = liga() ? 8 : +f.n.value, d = liga() ? 2 : +f.dbl.value, keep = {}; lu.querySelectorAll('input,select').forEach(x => keep[x.name] = x.value);
+      const lab = i => liga() ? (i < 4 ? 'Position ' + (i + 1) : 'Ersatz ' + (i - 3) + ' (optional)') : 'Spieler ' + (i + 1);
       const pos = (name, def) => `<select name="${name}" style="${SEL};padding:9px">${Array.from({ length: n }, (_, i) => `<option value="${i}"${+(keep[name] != null ? keep[name] : def) === i ? ' selected' : ''}>${i + 1}</option>`).join('')}</select>`;
-      lu.innerHTML = `<div class="grid g2"><div><p class="eyebrow">Heim</p>${Array.from({ length: n }, (_, i) => `<input name="h${i}" list="lgMem" placeholder="Spieler ${i + 1}" style="margin-top:6px" value="${esc(keep['h' + i] != null ? keep['h' + i] : (members[i] || {}).name || '')}">`).join('')}</div>
-        <div><p class="eyebrow">Gast</p>${Array.from({ length: n }, (_, i) => `<input name="g${i}" list="lgMem" placeholder="Spieler ${i + 1}" style="margin-top:6px" value="${esc(keep['g' + i] || '')}">`).join('')}</div></div>
+      lu.innerHTML = `<div class="grid g2"><div><p class="eyebrow">Heim</p>${Array.from({ length: n }, (_, i) => `<input name="h${i}" list="lgMem" placeholder="${lab(i)}" style="margin-top:6px" value="${esc(keep['h' + i] != null ? keep['h' + i] : ((i < 4 || !liga()) && members[i] || {}).name || '')}">`).join('')}</div>
+        <div><p class="eyebrow">Gast</p>${Array.from({ length: n }, (_, i) => `<input name="g${i}" list="lgMem" placeholder="${lab(i)}" style="margin-top:6px" value="${esc(keep['g' + i] || '')}">`).join('')}</div></div>
         ${d ? `<p class="eyebrow" style="margin-top:14px">Doppel (Positionen aus der Aufstellung)</p>${Array.from({ length: d }, (_, j) => `<div class="grid" style="grid-template-columns:auto repeat(2,1fr) auto repeat(2,1fr);gap:6px;align-items:center;margin-top:6px"><b style="font-size:14px">D${j + 1} Heim</b>${pos('ha' + j, (2 * j) % n)}${pos('hb' + j, (2 * j + 1) % n)}<b style="font-size:14px">Gast</b>${pos('ga' + j, (2 * j) % n)}${pos('gb' + j, (2 * j + 1) % n)}</div>`).join('')}` : ''}
         <p class="note" style="margin-top:8px">Vereinsmitglieder aus der Liste werden in der Rangliste gewertet, andere Namen zählen als Gäste.</p>`;
     };
-    ['n', 'dbl'].forEach(k => f[k].onchange = draw); draw();
+    ['n', 'dbl', 'fmt'].forEach(k => f[k].onchange = draw); draw();
     f.onsubmit = async e => {
       e.preventDefault(); const err = t => { box.querySelector('#lErr').innerHTML = `<div class="msg e">${esc(t)}</div>` };
-      const n = +f.n.value, d = +f.dbl.value, rounds = Math.min(+f.rounds.value, n), teams = { H: f.home.value.trim() || 'Heim', G: f.guest.value.trim() || 'Gast' };
+      const L = liga(), n = L ? 8 : +f.n.value, d = L ? 2 : +f.dbl.value, rounds = Math.min(+f.rounds.value, n), teams = { H: f.home.value.trim() || 'Heim', G: f.guest.value.trim() || 'Gast' };
       const person = (name, team) => { const m = team === 'H' ? members.find(x => x.name === name) : members.find(x => x.name === name && x.id); return { id: m && m.id ? m.id : null, name } };
       const entrants = [];
-      ['H', 'G'].forEach(t => { for (let i = 0; i < n; i++) { const nmv = (lu.querySelector(`[name="${t === 'H' ? 'h' : 'g'}${i}"]`).value || '').trim().slice(0, 24) || (t === 'H' ? 'Heim ' : 'Gast ') + (i + 1); entrants.push({ id: (t === 'H' ? 'h' : 'g') + i, name: nmv, players: [person(nmv, t)], team: t }) } });
+      ['H', 'G'].forEach(t => { for (let i = 0; i < n; i++) { const raw = (lu.querySelector(`[name="${t === 'H' ? 'h' : 'g'}${i}"]`).value || '').trim().slice(0, 24); if (L && i >= 4 && !raw) continue; const nmv = raw || (t === 'H' ? 'Heim ' : 'Gast ') + (i + 1); entrants.push({ id: (t === 'H' ? 'h' : 'g') + i, name: nmv, players: [person(nmv, t)], team: t }) } });
       const nmOf = id => entrants.find(x => x.id === id).name;
       for (const t of ['H', 'G']) { const names = entrants.filter(x => x.team === t).map(x => x.name); if (new Set(names).size !== names.length) return err('Ein Spieler steht zweimal in der Aufstellung von ' + teams[t] + '.') }
       for (let j = 0; j < d; j++) for (const t of ['h', 'g']) {
         const a = +lu.querySelector(`[name="${t}a${j}"]`).value, b = +lu.querySelector(`[name="${t}b${j}"]`).value;
         if (a === b) return err(`Doppel ${j + 1}: zweimal derselbe Spieler.`);
         const pa = entrants.find(x => x.id === t + a), pb = entrants.find(x => x.id === t + b);
-        entrants.push({ id: t + 'd' + j, name: pa.name + ' & ' + pb.name, players: [pa.players[0], pb.players[0]], team: t === 'h' ? 'H' : 'G' });
+        if (!pa || !pb) return err(`Doppel ${j + 1}: Diese Position ist nicht besetzt.`);
+        entrants.push({ id: t + 'd' + j, name: pa.name + ' & ' + pb.name, players: [pa.players[0], pb.players[0]], team: t === 'h' ? 'H' : 'G', from: [pa.id, pb.id] });
       }
       const blocks = [], plan = [];
       const singles = r => { blocks.push('Einzel · Runde ' + (r + 1)); for (let i = 0; i < n; i++) plan.push([blocks.length, 'h' + i, 'g' + ((i + r) % n)]) };
       const doubles = () => { if (!d) return; blocks.push('Doppel'); for (let j = 0; j < d; j++) plan.push([blocks.length, 'hd' + j, 'gd' + j]) };
-      for (let r = 0; r < rounds; r++) { singles(r); if (r === 0 && f.dpos.value === 'mid') doubles() }
-      if (f.dpos.value === 'end') doubles();
+      const PAIRS = [[0, 0], [1, 1], [2, 2], [3, 3], [0, 1], [1, 0], [2, 3], [3, 2]];
+      if (L) {
+        blocks.push('Block 1 · Einzel'); PAIRS.forEach(([i, j]) => plan.push([1, 'h' + i, 'g' + j]));
+        doubles();
+        blocks.push('Block 2 · Einzel'); PAIRS.forEach(([i, j]) => plan.push([3, 'h' + i, 'g' + j]));
+      } else {
+        for (let r = 0; r < rounds; r++) { singles(r); if (r === 0 && f.dpos.value === 'mid') doubles() }
+        if (f.dpos.value === 'end') doubles();
+      }
       const game = readGame(f, 'l_'), nb = +f.boards.value;
-      const data = { v: 2, mode: 'league', play: 'single', teams, blocks, entrants, game, lineupN: n, writer: f.writer.value, rules: {} };
+      const data = { v: 2, mode: 'league', play: 'single', teams, blocks, entrants, game, lineupN: L ? 4 : n, writer: f.writer.value, rules: {} };
+      if (L) { data.fmt = 'liga'; data.lineup = { H: ['h0', 'h1', 'h2', 'h3'], G: ['g0', 'g1', 'g2', 'g3'] }; data.subs = [] }
       try {
         const { data: t, error } = await S.sb.from('am_tournaments').insert({ club_id: S.club ? S.club.id : null, name: f.name.value.trim() || 'Spieltag', format: 'rr', mode: 'single', data, boards: Array.from({ length: nb }, (_, i) => ({ nr: i + 1, name: 'Board ' + (i + 1) })), auto_boards: f.auto.value === '1' }).select('*').single();
         if (error) throw error;
@@ -312,6 +326,55 @@
         setupOpen = false; tid = t.id; msg = 'Spieltag angelegt: ' + plan.length + ' Spiele.'; render(root);
       } catch (x) { err(x.message || String(x)) }
     };
+  }
+
+  /* ---------- Ligaformat: Aufstellung, Wechsel, Doppel ---------- */
+  const lgStarted = m => !m || m.status === 'done' || !!m.live;
+  const pairMatch = id => MS.find(x => x.stage === 'lg' && (x.a === id || x.b === id));
+  function lineupHtml(org) {
+    const D = T.data, OPT = 'width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:15px Inter';
+    const side = t => {
+      const ln = D.lineup[t], singles = D.entrants.filter(e => e.team === t && e.players.length === 1), bench = singles.filter(e => !ln.includes(e.id)), pairs = D.entrants.filter(e => e.team === t && e.players.length > 1);
+      const opts = (list, v) => list.map(e => `<option value="${e.id}"${e.id === v ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
+      return `<div class="card"><h3>${esc(D.teams[t])}</h3>
+        <ol style="margin:10px 0 0;padding-left:22px;line-height:1.8">${ln.map(id => `<li>${esc(nm(id))}</li>`).join('')}</ol>
+        <p class="note" style="margin-top:6px">Ersatzbank: ${bench.map(e => esc(e.name)).join(', ') || 'keine'}</p>
+        <p class="note">Doppel: ${pairs.map(e => esc(e.name)).join(' · ')}</p>
+        ${org && bench.length ? `<form class="grid" data-sub="${t}" style="grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:12px">
+          <div><label>Raus</label><select name="out" style="${OPT}">${ln.map((id, i) => `<option value="${i}">${i + 1}. ${esc(nm(id))}</option>`).join('')}</select></div>
+          <div><label>Rein</label><select name="in" style="${OPT}">${opts(bench)}</select></div><button class="btn sm" type="submit">Wechseln</button></form>` : ''}
+        ${org && pairs.some(e => !lgStarted(pairMatch(e.id))) ? `<form data-dbl="${t}" style="margin-top:12px"><label>Doppel aufstellen</label>${pairs.map((e, j) => `<div class="grid" style="grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin-top:6px"><b style="font-size:14px">D${j + 1}</b><select name="a${j}" style="${OPT}"${lgStarted(pairMatch(e.id)) ? ' disabled' : ''}>${opts(singles, (e.from || [])[0])}</select><select name="b${j}" style="${OPT}"${lgStarted(pairMatch(e.id)) ? ' disabled' : ''}>${opts(singles, (e.from || [])[1])}</select></div>`).join('')}<div class="row" style="margin-top:8px"><button class="btn2 sm" type="submit">Doppel speichern</button></div></form>` : ''}</div>`;
+    };
+    const subs = (D.subs || []).slice(-6).map(x => `${esc(D.teams[x.t])}: ${esc(nm(x.in))} für ${esc(nm(x.out))}`).join(' · ');
+    return `<div class="grid g2" style="margin-bottom:14px">${side('H')}${side('G')}</div>${subs ? `<p class="note" style="margin:-4px 0 14px">Wechsel: ${subs}</p>` : ''}`;
+  }
+  async function lgSave(changes) {
+    const { error } = await S.sb.from('am_tournaments').update({ data: T.data }).eq('id', T.id); if (error) throw error;
+    for (const [id, upd] of changes) { const r = await S.sb.from('am_tour_matches').update(upd).eq('id', id); if (r.error) throw r.error }
+  }
+  function setPair(e, ids) { const ps = ids.map(ent); e.from = ids; e.players = ps.map(p => p.players[0]); e.name = ps.map(p => p.name).join(' & ') }
+  function bindLineup(el) {
+    el.querySelectorAll('[data-sub]').forEach(f => f.onsubmit = async ev => {
+      ev.preventDefault(); const t = f.dataset.sub, D = T.data, pos = +f.out.value, out = D.lineup[t][pos], inn = f.in.value, changes = [];
+      D.lineup[t][pos] = inn; D.subs = (D.subs || []).concat({ t, out, in: inn, at: Date.now() });
+      D.entrants.filter(e => e.team === t && e.players.length > 1 && (e.from || []).includes(out) && !(e.from || []).includes(inn) && !lgStarted(pairMatch(e.id))).forEach(e => setPair(e, e.from.map(x => x === out ? inn : x)));
+      MS.filter(m => m.stage === 'lg' && m.round >= 3 && !lgStarted(m)).forEach(m => { if (t === 'H' && m.a === out) changes.push([m.id, { a: inn }]); if (t === 'G' && m.b === out) changes.push([m.id, { b: inn }]) });
+      try { await lgSave(changes); msg = `Wechsel: ${nm(inn)} kommt für ${nm(out)} – gilt für das Doppel und alle offenen Spiele in Block 2.` } catch (x) { msg = x.message }
+      await refresh(el, true);
+      /* Wer jetzt selbst spielt, kann nicht schreiben: Schreiber neu einteilen */
+      let fix = false;
+      for (const m of MS.filter(x => x.board && x.status !== 'done' && !x.live && x.writer)) {
+        const plays = pk(m.a).concat(pk(m.b)), wk = pk(m.writer), others = MS.filter(x => x.id !== m.id && x.board && x.status !== 'done').flatMap(x => pk(x.a).concat(pk(x.b)));
+        if (wk.some(k => plays.includes(k) || others.includes(k))) { const busy = busySet(); wk.forEach(k => busy.delete(k)); const w = pickWriter(m, m.board, busy); await S.sb.from('am_tour_matches').update({ writer: w }).eq('id', m.id); fix = true }
+      }
+      if (fix) refresh(el, true);
+    });
+    el.querySelectorAll('[data-dbl]').forEach(f => f.onsubmit = async ev => {
+      ev.preventDefault(); const t = f.dataset.dbl, pairs = T.data.entrants.filter(e => e.team === t && e.players.length > 1), used = [];
+      for (let j = 0; j < pairs.length; j++) { if (f['a' + j].disabled) continue; const a = f['a' + j].value, b = f['b' + j].value; if (a === b) { msg = `D${j + 1}: zweimal derselbe Spieler.`; return refresh(el, true) } used.push(a, b); setPair(pairs[j], [a, b]) }
+      if (new Set(used).size !== used.length) { msg = 'Ein Spieler kann nur in einem Doppel spielen.'; return refresh(el, true) }
+      try { await lgSave([]); msg = 'Doppel gespeichert.' } catch (x) { msg = x.message } refresh(el, true);
+    });
   }
 
   /* ---------- Statistik & Urkunden ---------- */
@@ -353,7 +416,8 @@
     const R = rulesOf(T.data), org = isOrg(), boards = T.boards || [], q = queue(), done = T.status === 'done', league = T.data.mode === 'league';
     const groupM = MS.filter(m => m.stage === 'group'), koM = MS.filter(m => ['ko', 'ko3', 'wb', 'lb', 'gf'].includes(m.stage)), lgM = MS.filter(m => m.stage === 'lg'), groupsDone = groupM.length && groupM.every(m => m.status === 'done');
     const dbl = koM.some(m => m.stage === 'wb'), am = avgMap(), list = tourStats();
-    const playable = m => m.a && m.b && m.a !== 'BYE' && m.b !== 'BYE' && m.status !== 'done' && !m.board && org;
+    const lgOpenR = lgM.filter(m => m.status !== 'done').map(m => m.round), lgNow = lgOpenR.length ? Math.min(...lgOpenR) : 0;
+    const playable = m => m.a && m.b && m.a !== 'BYE' && m.b !== 'BYE' && m.status !== 'done' && !m.board && org && !(T.data.fmt === 'liga' && m.round > lgNow);
     const mForm = m => man === m.id ? `<form class="row" data-mf="${m.id}" style="padding:4px 0 12px"><input type="number" min="0" name="a" style="width:84px" placeholder="${esc(nm(m.a).split(' ')[0])}"><span>:</span><input type="number" min="0" name="b" style="width:84px" placeholder="${esc(nm(m.b).split(' ')[0])}"><button class="btn sm" type="submit">Speichern</button><span class="note">${(m.game || {}).sets ? 'Sätze' : 'Legs'}</span></form>` : '';
     const bName = nr => esc((boards.find(b => b.nr === nr) || {}).name || 'Board ' + nr);
     const mRow = (m, top) => `<div class="row" style="justify-content:space-between;${top === false ? '' : 'border-top:1px solid var(--line);'}padding:9px 0;flex-wrap:nowrap;gap:8px"><span style="flex:1;font-size:15px">${league ? `<span class="note">${m.slot + 1}.</span> ` : ''}<span${m.status === 'done' && m.winner === m.a ? ' style="font-weight:700"' : ''}>${esc(nm(m.a))}</span> <span class="mut">–</span> <span${m.status === 'done' && m.winner === m.b ? ' style="font-weight:700"' : ''}>${esc(nm(m.b))}</span>${m.board ? ` <span class="tag b">${bName(m.board)}</span>` : ''}${m.board && m.writer ? ` <span class="note">· Schreiber ${esc(nm(m.writer))}</span>` : ''}</span>
@@ -388,6 +452,7 @@
       const lH = lgM.reduce((a, m) => a + (m.legs_a || 0), 0), lG = lgM.reduce((a, m) => a + (m.legs_b || 0), 0);
       lgScore = { H, G, lH, lG };
       lgHtml = `<div class="band" style="margin:0 0 16px;padding:24px;text-align:center"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px"><b style="font-size:clamp(16px,4vw,22px)">${esc(T.data.teams.H)}</b><div style="font:700 clamp(40px,11vw,72px)/1 Unbounded,sans-serif">${H} : ${G}</div><b style="font-size:clamp(16px,4vw,22px)">${esc(T.data.teams.G)}</b></div><p style="margin:10px 0 0;opacity:.85">Legs ${lH} : ${lG} · ${lgM.filter(m => m.status === 'done').length} von ${lgM.length} Spielen</p></div>
+        ${T.data.fmt === 'liga' ? lineupHtml(org) : ''}
         ${(T.data.blocks || []).map((lab, i) => { const ms = lgM.filter(m => m.round === i + 1); return ms.length ? `<div class="card" style="margin-bottom:14px"><h3>${esc(lab)}</h3>${ms.map(m => mRow(m)).join('')}</div>` : '' }).join('')}`;
     }
 
@@ -410,7 +475,7 @@
     if (done && podium.length) banner = `<div class="band" style="margin-bottom:16px;padding:28px"><p style="margin:0;opacity:.8">Turniersieger</p><h2 style="margin:6px 0 10px">${esc(nm(podium[0][0]))}</h2><p style="margin:0">${podium[1] ? '2. ' + podium[1].map(x => esc(nm(x))).join(', ') : ''}${podium[2] && podium[2].length ? ' · 3. ' + podium[2].map(x => esc(nm(x))).join(', ') : ''}</p><div class="row" style="margin-top:14px"><button class="btn2 sm" id="certs" style="background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.3)">Urkunden drucken / als PDF</button></div></div>`;
     if (done && league && lgScore) banner = `<div class="msg" style="margin-bottom:16px">${lgScore.H === lgScore.G ? 'Unentschieden.' : 'Sieger: <b>' + esc(lgScore.H > lgScore.G ? T.data.teams.H : T.data.teams.G) + '</b> <button class="btn2 sm" id="certs" style="margin-left:8px">Urkunde drucken</button>'}</div>`;
 
-    const how = league ? `<p><b>Spielplan:</b> ${T.data.lineupN} Spieler je Team · ${(T.data.blocks || []).join(' · ')}</p><p style="margin-top:6px"><b>Modus:</b> ${esc(gameText(Object.assign({}, GM, T.data.game)))}</p><p style="margin-top:6px">Jedes gewonnene Spiel zählt einen Punkt für die Mannschaft.</p>`
+    const how = league ? `<p><b>Spielplan:</b> ${T.data.fmt === 'liga' ? '4 Stammspieler + Ersatz je Team · Block 1 (8 Einzel) · 2 Doppel · Block 2 (8 Einzel) · Wechsel ab dem Doppel' : T.data.lineupN + ' Spieler je Team · ' + (T.data.blocks || []).join(' · ')}</p><p style="margin-top:6px"><b>Modus:</b> ${esc(gameText(Object.assign({}, GM, T.data.game)))}</p><p style="margin-top:6px">Jedes gewonnene Spiel zählt einen Punkt für die Mannschaft.</p>`
       : `${R.mode !== 'ko' ? `<p><b>Gruppen:</b> ${R.groups.by === 'count' ? R.groups.count + ' Gruppen' : 'etwa ' + R.groups.size + ' je Gruppe'}, ${SEED_G[R.groups.seeding]}, ${R.groups.double ? 'Hin- und Rückspiel' : 'jeder gegen jeden'} · ${esc(gameText(R.groups.game))}</p><p style="margin-top:6px"><b>Wertung:</b> Sieg ${R.groups.points.win}, Niederlage ${R.groups.points.loss} · bei Gleichstand ${R.groups.tiebreak.map(k => TIEBREAK[k]).join(', ')}</p>` : ''}
         ${R.mode === 'groups_ko' ? `<p style="margin-top:6px"><b>Weiter:</b> ${R.groups.advance} je Gruppe${R.groups.lucky ? ' + ' + R.groups.lucky + ' Lucky Loser' : ''}</p>` : ''}
         ${R.mode !== 'groups' ? `<p style="margin-top:6px"><b>K.-o.:</b> ${KOT[R.ko.type]} · ${(R.mode === 'ko' ? SEED_KO : SEED_KO_G)[R.ko.seeding]} · ${esc(gameText(R.ko.game))}${R.ko.third ? ' · Spiel um Platz 3' : ''}</p>` : ''}`;
@@ -427,7 +492,7 @@
       if (league) { const w = lgScore.H > lgScore.G ? 'H' : 'G'; printCerts([{ place: 1, id: null, name: T.data.teams[w] }], list); return }
       printCerts(podium.flatMap((ids, i) => ids.filter(Boolean).map(id => ({ place: i + 1, id }))), list);
     };
-    bindView(el, R, q);
+    bindView(el, R, q); if (T.data.fmt === 'liga') bindLineup(el);
   }
 
   function bindView(el, R, q) {

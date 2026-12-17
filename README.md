@@ -89,3 +89,11 @@ Die App startet im Vollbild mit eigenem Symbol und funktioniert offline.
 - **Positionen**: Vorsitz, Stellv. Vorsitz, Kassenwart, Sportwart, Trainer, Co-Trainer, Kapitän, Spieler. Trainer/Co-Trainer bekommen Trainerrechte; ernennen darf nur der Vereinsadmin (`am_roster_save`).
 - **Teams** (`am_teams`): Mannschaften mit eigenen Trainern; Trainingspläne gehen an den ganzen Verein, ein Team oder einen Spieler (`am_club_plans.for_team`). Spiele, Turniere, Elo und Ranglisten gelten für den ganzen Verein.
 - **Training zu zweit**: Jede Übung (außer Einstufungstest und Bot) abwechselnd zu zweit – je eine Aufnahme, getrennte Wertung; das Ergebnis des Partners geht mit `roster_id` in die Vereinsrangliste.
+
+## Liga-Spieltag im Ligaformat
+
+4 Stammspieler + bis zu 4 Ersatzspieler je Team. Block 1: 8 Einzel (1–1, 2–2, 3–3, 4–4, 1–2, 2–1, 3–4, 4–3) · 2 Doppel · Block 2: 8 Einzel. Ab dem Doppel kann gewechselt werden (auch zurück); ein Wechsel gilt für das Doppel und alle noch nicht begonnenen Spiele in Block 2. Die Blöcke laufen nacheinander. Doppel-Paarungen lassen sich vor dem Doppel ändern.
+
+## Mannschaftstraining
+
+Verein → Mannschaftstraining (`js/teamtrain.js`): Der KI-Coach vergleicht die Ergebnisse der anwesenden Spieler mit dem ganzen Verein (Trainings-Ranglisten und Match-Average), wählt die zwei schwächsten Bereiche (Doppel, Scoring, Checkout, Präzision) und baut daraus ca. 60/90/120 Minuten: Einwerfen, zwei Schwerpunkte, Druck-Spiel, Abschluss-Match (zwei Teams nach Elo). Spieler werden auf die Boards verteilt und in jedem Abschnitt neu gemischt; die zuletzt gespielten Übungen werden vermieden. Der Plan lässt sich als Team-Trainingsplan senden.

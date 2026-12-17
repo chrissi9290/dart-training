@@ -55,7 +55,7 @@
     try { await loadAll() } catch (e) { el.innerHTML = `<div class="msg e">${esc(e.message)}</div>`; return }
     if (viewUser) return renderPlayer(el, viewUser);
     const c = S.club, tr = S.isTrainer(), me = myRoster();
-    const TABS = [['uebersicht', 'Übersicht'], ['kader', 'Kader (' + roster.length + ')'], ['teams', 'Teams (' + teams.length + ')']].concat(tr ? [['verwaltung', 'Verwaltung']] : []);
+    const TABS = [['uebersicht', 'Übersicht'], ['kader', 'Kader (' + roster.length + ')'], ['teams', 'Teams (' + teams.length + ')'], ['training', 'Mannschaftstraining']].concat(tr ? [['verwaltung', 'Verwaltung']] : []);
     if (!TABS.some(x => x[0] === tab)) tab = 'uebersicht';
     el.innerHTML = `<div class="hello"><div><span class="tag b">${esc(me.position || ROLE[S.clubRole])}${me.team_id ? ' · ' + esc(teamName(me.team_id)) : ''}</span><h2>${esc(c.name)}</h2><p class="mut" style="margin-top:6px">${esc(c.city || '')}${c.city ? ' · ' : ''}${roster.length} Spieler · ${teams.length} Teams</p></div>${tr ? (S.clubRole === 'owner' ? '<button class="btn2 sm" id="delClub">Verein löschen</button>' : '') : '<button class="btn2 sm" id="leave">Verein verlassen</button>'}</div>
       ${msg ? `<div class="msg" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
@@ -65,9 +65,11 @@
         <div class="grid"><div id="clubElo"></div><div id="clubTours"></div><div id="clubMatches"></div></div></div>`
       : tab === 'kader' ? kaderTab(tr)
       : tab === 'teams' ? teamsTab(tr)
+      : tab === 'training' ? '<div id="ttRoot"></div>'
       : `<div class="grid g2"><div class="grid">${inviteCard(c)}${planEditor()}</div><div class="grid">${clubSettings(c)}</div></div>`}`;
     msg = '';
     bind(el);
+    if (tab === 'training') DT.TeamTrain.view(el.querySelector('#ttRoot'), { teams, roster, coaches, agg, elo });
     if (tab === 'uebersicht') DT.Match.clubCard().then(h => { const b = el.querySelector('#clubMatches'); if (b) b.innerHTML = h }).catch(() => {});
     if (tab === 'uebersicht') DT.Match.eloCard().then(h => { const b = el.querySelector('#clubElo'); if (b) b.innerHTML = h }).catch(() => {});
     if (tab === 'uebersicht') DT.Tour.clubCard().then(h => { const b = el.querySelector('#clubTours'); if (b) b.innerHTML = h }).catch(() => {});
@@ -135,7 +137,7 @@
       <div class="row" style="margin-top:12px"><button class="btn sm" type="submit">${t ? 'Speichern' : 'Team anlegen'}</button>${t ? '<button class="btn2 sm" type="button" data-tx>Abbrechen</button>' : ''}${t && isOwner() ? `<button class="btn2 sm" type="button" data-tdel="${t.id}" style="color:var(--red)">Team löschen</button>` : ''}</div><div class="tErr" style="margin-top:8px"></div></form>`;
     const card = t => { const ps = roster.filter(r => r.team_id === t.id).sort((a, b) => (elo.get(pid(b)) || 1000) - (elo.get(pid(a)) || 1000));
       if (editT === t.id) return form(t);
-      return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(t.name)}</h3>${tr && coaches(t) ? `<button class="btn2 sm" data-te="${t.id}">Bearbeiten</button>` : ''}</div>
+      return `<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(t.name)}</h3>${tr && coaches(t) ? `<div class="row"><button class="btn2 sm" data-ctab="training">Mannschaftstraining</button><button class="btn2 sm" data-te="${t.id}">Bearbeiten</button></div>` : ''}</div>
         <p class="note" style="margin-top:4px">Trainer: ${(t.trainers || []).map(nameOfU).map(esc).join(', ') || '–'} · ${ps.length} Spieler</p>
         ${ps.length ? `<div class="scroll" style="margin-top:10px"><table><thead><tr><th>Spieler</th><th>Position</th><th>Elo</th><th>Ø</th><th>Spiele</th><th>Siege</th></tr></thead><tbody>${ps.map(r => { const id = pid(r), x = (agg || {})[id] || {}; return `<tr><td>${tr ? `<a href="#verein" data-rs="${r.id}">${esc(r.name)}</a>` : esc(r.name)}</td><td>${esc(r.position)}</td><td>${elo.has(id) ? Math.round(elo.get(id)) : '–'}</td><td>${avgOf(id)}</td><td>${x.n || 0}</td><td>${x.w || 0}</td></tr>` }).join('')}</tbody></table></div>` : '<p class="note" style="margin-top:8px">Noch keine Spieler – im Kader einem Team zuordnen.</p>'}
         ${plans.filter(p => p.for_team === t.id && p.active).map(p => planBlock(p, tr && coaches(t))).join('')}</div>` };
