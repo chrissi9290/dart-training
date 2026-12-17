@@ -1,5 +1,5 @@
 /* ArrowMind Service Worker – hält die Seite offline verfügbar (Netz zuerst, sonst Cache) */
-const C = 'arrowmind-v5';
+const C = 'arrowmind-v6';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
