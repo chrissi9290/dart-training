@@ -76,7 +76,7 @@
   }
 
   function renderNoClub(el) {
-    let pre = ''; try { pre = sessionStorage.getItem('am-code') || '' } catch (e) {}
+    let pre = ''; try { pre = localStorage.getItem('am-code') || '' } catch (e) {}
     el.innerHTML = `<div class="hello"><div><span class="tag b">Verein</span><h2>Trainiere mit deinem Verein</h2><p class="mut" style="margin-top:8px;max-width:60ch">Im Verein gibt es interne Ranglisten, Wochen-Challenges und Trainingspläne vom Trainer. Du kannst ArrowMind aber auch ganz ohne Verein nutzen.</p></div></div>
       ${msg ? `<div class="msg" style="margin-bottom:14px">${esc(msg)}</div>` : ''}
       <div class="grid g2">
@@ -96,7 +96,7 @@
   async function join(code) {
     const { error } = await S.sb.rpc('am_join_club', { p_code: String(code || '').trim(), p_player: (S.P.name || '').slice(0, 30) });
     if (error) throw error;
-    try { sessionStorage.removeItem('am-code') } catch (e) {}
+    try { localStorage.removeItem('am-code') } catch (e) {}
     await S.loadClub(); DT.App.nav();
   }
 

@@ -98,14 +98,14 @@
     const f = $('#fCloud'); if (f) f.onsubmit = async e => {
       e.preventDefault(); const er = $('#aerr'); er.innerHTML = '';
       try {
-        if (authTab === 'up') { const cc = ($('#ccode') || {}).value; if (cc) try { sessionStorage.setItem('am-code', cc.trim().toUpperCase()) } catch (e) {} const r = await S.register($('#cmail').value.trim(), $('#cpw').value, $('#cname').value.trim()); if (r === 'bestaetigen') { er.innerHTML = '<div class="msg">Fast geschafft: Bitte bestätige die E-Mail und melde dich dann an.</div>'; authTab = 'in'; return } }
+        if (authTab === 'up') { const cc = ($('#ccode') || {}).value; if (cc) try { localStorage.setItem('am-code', cc.trim().toUpperCase()) } catch (e) {} const r = await S.register($('#cmail').value.trim(), $('#cpw').value, $('#cname').value.trim()); if (r === 'bestaetigen') { er.innerHTML = '<div class="msg">Fast geschafft: Bitte bestätige die E-Mail und melde dich dann an.</div>'; authTab = 'in'; return } }
         else await S.login($('#cmail').value.trim(), $('#cpw').value);
         afterLogin();
       } catch (x) { er.innerHTML = `<div class="msg e">${esc(x.message || x)}</div>` }
     };
   };
   const alertBox = m => { const b = $('#authBox'); const d = document.createElement('div'); d.className = 'msg e'; d.style.marginTop = '12px'; d.textContent = m; b.appendChild(d) };
-  const pendingCode = () => { try { return sessionStorage.getItem('am-code') || '' } catch (e) { return '' } };
+  const pendingCode = () => { try { return localStorage.getItem('am-code') || '' } catch (e) { return '' } };
   const afterLogin = async () => { await S.meta(); if (blockedOut()) return;
     const pc = pendingCode(); if (pc && S.user.cloud && !S.club) { try { await DT.Club.join(pc) } catch (e) { console.warn(e) } } C.weeklyAdjust(P()); save(); const ip = AD.savedIp(); if (ip && AD.state === 'aus') AD.connect(ip); location.hash = 'dashboard'; route() };
 
@@ -564,7 +564,7 @@
 
   /* ---------- Start ---------- */
   (async () => {
-    try { const qp = new URLSearchParams(location.search).get('verein'); if (qp) { sessionStorage.setItem('am-code', qp.toUpperCase()); history.replaceState(null, '', location.pathname + (location.hash || '#login')) } } catch (e) {}
+    try { const qp = new URLSearchParams(location.search).get('verein'); if (qp) { localStorage.setItem('am-code', qp.toUpperCase()); authTab = 'up'; history.replaceState(null, '', location.pathname + (location.hash || '#login')) } } catch (e) {}
     const ok = await S.init();
     await S.meta(); notice();
     if (ok && blockedOut()) return;
